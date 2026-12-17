@@ -345,3 +345,15 @@ def test_aws_mode_success_returns_audio_url_and_logs_no_pii(monkeypatch, caplog)
     assert len(s3.presign_calls) == 1
     assert farm["phone"] not in caplog.text
     assert farm["name"] not in caplog.text
+
+
+@pytest.mark.parametrize("bad_farm_id", ["__missing__", None, "", "   ", 123])
+def test_audio_key_invalid_farm_id_raises_value_error(bad_farm_id):
+    result = copy.deepcopy(MOCK_RESULT)
+    if bad_farm_id == "__missing__":
+        result.pop("farmId", None)
+    else:
+        result["farmId"] = bad_farm_id
+
+    with pytest.raises(ValueError):
+        audio_key(result)

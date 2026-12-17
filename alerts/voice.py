@@ -37,9 +37,11 @@ def _get_s3_client():
 
 def audio_key(result: dict) -> str:
     """Return deterministic S3 object key for the Hindi alert audio."""
+    farm_id = result.get("farmId")
+    if not isinstance(farm_id, str) or not farm_id.strip():
+        raise ValueError(f"Invalid farmId: {farm_id!r}")
     speech = build_speech(result)
     digest = hashlib.sha256(speech.encode("utf-8")).hexdigest()[:16]
-    farm_id = result.get("farmId")
     return f"audio/{farm_id}/{digest}.mp3"
 
 
