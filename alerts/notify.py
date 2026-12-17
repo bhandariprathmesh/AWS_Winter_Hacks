@@ -4,7 +4,8 @@ import sys
 
 from alerts.messages import build_message, resolve_language
 from alerts.mock_data import MOCK_FARM, MOCK_RESULT
-from alerts.voice import make_audio
+from alerts.sender import AlertSendError, _get_topic_arn, send_email
+from alerts.voice import _get_audio_bucket, make_audio
 
 logger = logging.getLogger(__name__)
 
@@ -12,19 +13,25 @@ logger = logging.getLogger(__name__)
 def notify(farm: dict, result: dict) -> dict:
     """Build and dispatch an alert according to ALERT_CHANNEL and AUDIO_MODE."""
     channel = os.environ.get("ALERT_CHANNEL", "mock")
-    if channel != "mock":
+    if channel not in ("mock", "email"):
         raise ValueError(f"Unsupported ALERT_CHANNEL: {channel!r}")
 
     audio_mode = os.environ.get("AUDIO_MODE", "mock")
     if audio_mode not in ("mock", "aws"):
         raise ValueError(f"Unsupported AUDIO_MODE: {audio_mode!r}")
 
+    if channel == "email":
+        _get_topic_arn()
+    if audio_mode == "aws":
+        _get_audio_bucket()
+
     message = build_message(farm, result)
     lang = resolve_language(farm)
     farm_id = result.get("farmId")
     risk = result.get("risk")
+    simulated = bool(result.get("simulated"))
 
-    if risk == "LOW" and not result.get("simulated"):
+    if risk == "LOW" and not simulated:
         logger.info(
             "skipped farmId=%s risk=%s language=%s channel=%s",
             farm_id,
@@ -46,6 +53,17 @@ def notify(farm: dict, result: dict) -> dict:
                 farm_id,
                 type(exc).__name__,
             )
+
+    if channel == "email":
+        try:
+            send_email(message, audio_url, simulated)
+        except AlertSendError as exc:
+            logger.error(
+                "send_failed farmId=%s error=%s",
+                farm_id,
+                type(exc).__name__,
+            )
+            raise
 
     logger.info(
         "sent farmId=%s risk=%s language=%s channel=%s message=%s",
