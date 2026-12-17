@@ -15,6 +15,13 @@ TEST_PREFIX = {
     "mr": "चाचणी: ",
 }
 
+SPEECH_TEMPLATE = (
+    "फ्रॉस्ट गार्ड चेतावनी। {crop} पर ठंड का {risk} खतरा। "
+    "न्यूनतम तापमान {temp} डिग्री सेल्सियस। समय {start} से {end} तक। {action}"
+)
+
+SPEECH_TEST_PREFIX = "यह एक टेस्ट है। "
+
 RISK_WORDS = {
     "en": {
         "LOW": "LOW",
@@ -99,10 +106,10 @@ def _format_time(value: object) -> str | None:
     return dt.strftime("%H:%M")
 
 
-def build_message(farm: dict, result: dict) -> str:
-    """Build a localized Frost Guard alert message without side effects."""
-    lang = resolve_language(farm)
-
+def _validate_and_extract(
+    result: dict, lang: str
+) -> tuple[str, str, str, str | None, str | None]:
+    """Validate result fields and return localized keys, temp, and IST times."""
     crop = result.get("crop")
     if not isinstance(crop, str) or crop not in CROPS[lang]:
         raise ValueError(f"Unknown crop: {crop!r}")
@@ -122,6 +129,13 @@ def build_message(farm: dict, result: dict) -> str:
 
     start = _format_time(result.get("from"))
     end = _format_time(result.get("to"))
+    return crop, risk, f"{min_temp:.1f}", start, end
+
+
+def build_message(farm: dict, result: dict) -> str:
+    """Build a localized Frost Guard alert message without side effects."""
+    lang = resolve_language(farm)
+    crop, risk, temp_str, start, end = _validate_and_extract(result, lang)
 
     template = TEMPLATES[lang]
     if start is None or end is None:
@@ -132,7 +146,7 @@ def build_message(farm: dict, result: dict) -> str:
     message = template.format(
         risk=RISK_WORDS[lang][risk],
         crop=CROPS[lang][crop],
-        temp=f"{min_temp:.1f}",
+        temp=temp_str,
         start=start,
         end=end,
         action=ACTIONS[lang][risk],
@@ -142,3 +156,29 @@ def build_message(farm: dict, result: dict) -> str:
         message = TEST_PREFIX[lang] + message
 
     return message
+
+
+def build_speech(result: dict) -> str:
+    """Build the Hindi spoken alert script for text-to-speech synthesis."""
+    lang = "hi"
+    crop, risk, temp_str, start, end = _validate_and_extract(result, lang)
+
+    template = SPEECH_TEMPLATE
+    if start is None or end is None:
+        template = template.replace("समय {start} से {end} तक। ", "")
+        start = ""
+        end = ""
+
+    speech = template.format(
+        risk=RISK_WORDS[lang][risk],
+        crop=CROPS[lang][crop],
+        temp=temp_str,
+        start=start,
+        end=end,
+        action=ACTIONS[lang][risk],
+    )
+
+    if result.get("simulated"):
+        speech = SPEECH_TEST_PREFIX + speech
+
+    return speech
