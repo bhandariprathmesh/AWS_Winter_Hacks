@@ -1,0 +1,14 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "frost-guard"
+s3_prefix = "frost-guard"
+region = "ap-southeast-2"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+profile = "sunrise"
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-southeast-2"
