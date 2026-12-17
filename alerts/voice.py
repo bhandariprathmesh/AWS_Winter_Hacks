@@ -3,7 +3,6 @@ import os
 
 from alerts.messages import build_speech
 
-AWS_REGION = "ap-south-1"
 PRESIGN_EXPIRY_SECONDS = 3600
 
 
@@ -18,7 +17,7 @@ def _get_audio_bucket() -> str:
 def _get_polly_client():
     import boto3
 
-    return boto3.client("polly", region_name=AWS_REGION)
+    return boto3.client("polly")
 
 
 def _get_s3_client():
@@ -27,7 +26,6 @@ def _get_s3_client():
 
     return boto3.client(
         "s3",
-        region_name=AWS_REGION,
         config=Config(
             signature_version="s3v4",
             s3={"addressing_style": "virtual"},

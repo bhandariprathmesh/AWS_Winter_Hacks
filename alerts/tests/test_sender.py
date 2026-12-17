@@ -105,7 +105,7 @@ def test_send_email_lazy_boto3_client_region(monkeypatch):
 
     send_email("Frost message", "", False)
 
-    assert client_calls == [("sns", {"region_name": "ap-south-1"})]
+    assert client_calls == [("sns", {})]
     assert len(sns.calls) == 1
 
 

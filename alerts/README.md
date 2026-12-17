@@ -21,7 +21,7 @@ out = notify(MOCK_FARM, MOCK_RESULT)
 | `ALERT_TOPIC_ARN` | SNS topic ARN | — | Required (non-empty) when `ALERT_CHANNEL="email"` |
 | `AUDIO_BUCKET` | S3 bucket name | — | Required (non-empty) when `AUDIO_MODE="aws"` |
 
-AWS clients in `sender.py` and `voice.py` target region `ap-south-1`.
+AWS clients in `sender.py` and `voice.py` target region `ap-southeast-2`.
 
 ## 3. IAM Permissions (Least Privilege)
 

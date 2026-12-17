@@ -181,9 +181,9 @@ def test_lazy_boto3_client_configuration(monkeypatch):
     url = make_audio(copy.deepcopy(MOCK_RESULT))
 
     assert url == s3.url
-    assert client_calls[0] == ("polly", {"region_name": "ap-south-1"})
+    assert client_calls[0] == ("polly", {})
     assert client_calls[1][0] == "s3"
-    assert client_calls[1][1]["region_name"] == "ap-south-1"
+    assert "region_name" not in client_calls[1][1]
     assert config_calls == [
         {"signature_version": "s3v4", "s3": {"addressing_style": "virtual"}}
     ]

@@ -1,7 +1,5 @@
 import os
 
-AWS_REGION = "ap-south-1"
-
 
 class AlertSendError(Exception):
     """Raised when sending an alert through an external channel fails."""
@@ -18,7 +16,7 @@ def _get_topic_arn() -> str:
 def _get_sns_client():
     import boto3
 
-    return boto3.client("sns", region_name=AWS_REGION)
+    return boto3.client("sns")
 
 
 def send_email(
