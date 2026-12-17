@@ -55,3 +55,13 @@ def get_method(event):
 def parse_body(event):
     raw = event.get("body") or "{}"
     return json.loads(raw) if isinstance(raw, str) else raw
+
+
+def get_owner_id(event):
+    claims = (
+        event.get("requestContext", {})
+        .get("authorizer", {})
+        .get("jwt", {})
+        .get("claims", {})
+    )
+    return claims.get("sub")

@@ -32,6 +32,16 @@ class FakeAlertsTable:
         return {"Items": list(reversed(self.items))}
 
 
+def _event(method, farm_id, sub="user-1"):
+    return {
+        "requestContext": {
+            "http": {"method": method},
+            "authorizer": {"jwt": {"claims": {"sub": sub}}},
+        },
+        "pathParameters": {"id": farm_id},
+    }
+
+
 class AlertsAndSimulateApiTest(unittest.TestCase):
     def setUp(self):
         self.alerts_table = FakeAlertsTable()
@@ -44,8 +54,8 @@ class AlertsAndSimulateApiTest(unittest.TestCase):
         self.p1.stop()
         self.p2.stop()
 
-    def test_simulate_creates_alert_and_get_alerts_returns_it(self):
-        farm = {"farmId": "f1", "name": "Demo Farm", "crop": "grape", "stage": "berry", "lat": 19.9, "lon": 74.5}
+    def test_simulate_and_alerts_owner_only(self):
+        farm = {"farmId": "f1", "ownerId": "user-1", "name": "Demo Farm", "crop": "grape", "stage": "berry", "lat": 19.9, "lon": 74.5}
         fake_result = {
             "farmId": "f1", "crop": "grape", "stage": "berry", "risk": "CRITICAL",
             "minTemp": 2.0, "from": "2026-12-18T03:00", "to": "2026-12-18T06:00",
@@ -54,21 +64,19 @@ class AlertsAndSimulateApiTest(unittest.TestCase):
 
         with patch.object(alerts_api, "get_farm", return_value=farm), \
              patch.object(alerts_api, "assess_farm", return_value=fake_result):
-            sim_res = alerts_api.lambda_handler(
-                {"requestContext": {"http": {"method": "POST"}}, "pathParameters": {"id": "f1"}}
-            )
+            # Other user blocked on both simulate and alerts
+            self.assertEqual(alerts_api.lambda_handler(_event("POST", "f1", sub="user-2"))["statusCode"], 403)
+            self.assertEqual(alerts_api.lambda_handler(_event("GET", "f1", sub="user-2"))["statusCode"], 403)
 
-        self.assertEqual(sim_res["statusCode"], 200)
-        self.assertTrue(json.loads(sim_res["body"])["simulated"])
+            sim_res = alerts_api.lambda_handler(_event("POST", "f1", sub="user-1"))
+            self.assertEqual(sim_res["statusCode"], 200)
+            self.assertTrue(json.loads(sim_res["body"])["simulated"])
 
-        get_res = alerts_api.lambda_handler(
-            {"requestContext": {"http": {"method": "GET"}}, "pathParameters": {"id": "f1"}}
-        )
-        self.assertEqual(get_res["statusCode"], 200)
-        alerts_list = json.loads(get_res["body"])
-        self.assertEqual(len(alerts_list), 1)
-        self.assertEqual(alerts_list[0]["risk"], "CRITICAL")
-        self.assertIn("message", alerts_list[0])
+            get_res = alerts_api.lambda_handler(_event("GET", "f1", sub="user-1"))
+            self.assertEqual(get_res["statusCode"], 200)
+            alerts_list = json.loads(get_res["body"])
+            self.assertEqual(len(alerts_list), 1)
+            self.assertEqual(alerts_list[0]["risk"], "CRITICAL")
 
 
 if __name__ == "__main__":

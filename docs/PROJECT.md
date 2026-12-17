@@ -8,7 +8,7 @@ UNIQUE: valley score, risk window, "Why this alert?", past-night replay,
 Hindi voice, Marathi text.
 STACK: React + Tailwind on Amplify, Cognito, API Gateway, Lambda Python 3.12
 (SAM), DynamoDB, EventBridge (30 min), Open-Meteo, SNS, Polly, Translate, S3,
-CloudWatch. Region ap-south-1.
+CloudWatch. Region ap-southeast-2.
 
 API
 POST /farms {name,phone,lat,lon,crop,stage,irrigation,language} -> {farmId}

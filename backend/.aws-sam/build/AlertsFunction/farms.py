@@ -1,6 +1,6 @@
 """Lambda handler for POST /farms and GET /farms."""
 import uuid
-from db import get_method, get_table, parse_body, response, to_ddb
+from db import get_method, get_owner_id, get_table, parse_body, response, to_ddb
 
 VALID_CROPS = {"grape", "tomato", "onion"}
 REQUIRED_FIELDS = ("name", "phone", "lat", "lon", "crop")
@@ -10,7 +10,7 @@ def _farms_table():
     return get_table("FARMS_TABLE", "FrostGuard-Farms")
 
 
-def create_farm(body):
+def create_farm(body, owner_id):
     missing = [f for f in REQUIRED_FIELDS if body.get(f) in (None, "")]
     if missing:
         return response(400, {"error": f"Missing required fields: {', '.join(missing)}"})
@@ -28,6 +28,7 @@ def create_farm(body):
     farm_id = uuid.uuid4().hex[:8]
     item = {
         "farmId": farm_id,
+        "ownerId": owner_id,
         "name": str(body["name"]).strip(),
         "phone": str(body["phone"]).strip(),
         "lat": lat,
@@ -41,19 +42,24 @@ def create_farm(body):
     return response(201, {"farmId": farm_id})
 
 
-def list_farms():
+def list_farms(owner_id):
     res = _farms_table().scan()
-    return response(200, res.get("Items", []))
+    items = [it for it in res.get("Items", []) if it.get("ownerId") == owner_id]
+    return response(200, items)
 
 
 def lambda_handler(event, context=None):
+    owner_id = get_owner_id(event)
+    if not owner_id:
+        return response(401, {"error": "Unauthorized"})
+
     method = get_method(event)
     if method == "POST":
         try:
             body = parse_body(event)
         except ValueError:
             return response(400, {"error": "Invalid JSON body"})
-        return create_farm(body)
+        return create_farm(body, owner_id)
     if method == "GET":
-        return list_farms()
+        return list_farms(owner_id)
     return response(405, {"error": f"Method not allowed: {method}"})

@@ -26,7 +26,7 @@ Reference least-privilege policies are kept in [iam/](iam/) (`m4-alerts-policy.j
 
 ```powershell
 cd backend
-sam build
+.\build.ps1
 sam deploy --profile sunrise
 ```
 
