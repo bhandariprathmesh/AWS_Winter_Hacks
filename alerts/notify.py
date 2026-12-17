@@ -4,7 +4,12 @@ import sys
 
 from alerts.messages import build_message, resolve_language
 from alerts.mock_data import MOCK_FARM, MOCK_RESULT
-from alerts.sender import AlertSendError, _get_topic_arn, send_email
+from alerts.sender import (
+    AlertSendError,
+    _get_topic_arn,
+    normalize_email,
+    send_email,
+)
 from alerts.voice import _get_audio_bucket, make_audio
 
 logger = logging.getLogger(__name__)
@@ -41,6 +46,10 @@ def notify(farm: dict, result: dict) -> dict:
         )
         return {"message": message, "audioUrl": ""}
 
+    email = ""
+    if channel == "email":
+        email = normalize_email(farm.get("email"))
+
     audio_url = ""
     if audio_mode == "aws":
         try:
@@ -56,7 +65,7 @@ def notify(farm: dict, result: dict) -> dict:
 
     if channel == "email":
         try:
-            send_email(message, audio_url, simulated)
+            send_email(message, audio_url, simulated, email)
         except AlertSendError as exc:
             logger.error(
                 "send_failed farmId=%s error=%s",

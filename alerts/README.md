@@ -25,12 +25,13 @@ AWS clients in `sender.py` and `voice.py` target region `ap-southeast-2`.
 
 ## 3. IAM Permissions (Least Privilege)
 
-- `sns:Publish` on the `ALERT_TOPIC_ARN` topic ARN
+- `sns:Publish` and `sns:Subscribe` on the `ALERT_TOPIC_ARN` topic ARN
 - `polly:SynthesizeSpeech` on `*`
 - `s3:PutObject` and `s3:GetObject` on `arn:aws:s3:::<AUDIO_BUCKET>/audio/*`
 
 ## 4. Backend Integration Notes
 
+- In `"email"` mode, `farm["email"]` is required (except for skipped `LOW` alerts); call `alerts.sender.subscribe_email(email)` when registering/updating a farm so its SNS filter policy matches `MessageAttributes["email"]`.
 - `notify()` raises `alerts.sender.AlertSendError` if SNS publish fails; do not record that alert as sent.
 - Store `alerts.voice.audio_key(result)` in the `Alerts` table only when `out["audioUrl"]` is non-empty, and call `alerts.voice.get_audio_url(key)` on each listing to refresh the presigned URL.
 - Bundle the `alerts/` directory in the Lambda deployment package.
@@ -38,7 +39,7 @@ AWS clients in `sender.py` and `voice.py` target region `ap-southeast-2`.
 
 ## 5. Limits
 
-- Email broadcasts to every subscriber on a single SNS topic.
+- Subscribers must confirm their SNS email subscription before alerts are delivered (routed per email via SNS `FilterPolicy`).
 - Presigned audio links expire in 1 hour (`3600` seconds).
 - SMS delivery is not built yet.
 - Duplicate suppression/deduplication is not handled in `alerts/`.

@@ -1,6 +1,7 @@
 MOCK_FARM = {
     "name": "Demo Farm",
     "phone": "+910000000000",
+    "email": "farmer@example.com",
     "lat": 19.9,
     "lon": 74.5,
     "crop": "grape",
