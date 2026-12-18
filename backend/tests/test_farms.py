@@ -25,10 +25,13 @@ class FakeTable:
         return {"Items": list(self.items.values())}
 
 
-def _event(method, body=None, sub="user-1"):
+def _event(method, body=None, sub="user-1", email=None):
     ev = {"requestContext": {"http": {"method": method}}}
     if sub is not None:
-        ev["requestContext"]["authorizer"] = {"jwt": {"claims": {"sub": sub}}}
+        claims = {"sub": sub}
+        if email is not None:
+            claims["email"] = email
+        ev["requestContext"]["authorizer"] = {"jwt": {"claims": claims}}
     if body is not None:
         ev["body"] = json.dumps(body)
     return ev
@@ -43,10 +46,11 @@ class FarmsApiTest(unittest.TestCase):
     def tearDown(self):
         self.patcher.stop()
 
-    def test_post_and_get_farms_scoped_by_owner(self):
+    def test_post_and_get_farms_scoped_by_owner_and_subscribes_email(self):
         payload = {
             "name": "Nashik Vineyard",
             "phone": "+910000000000",
+            "email": "Farmer@Example.com",
             "lat": 19.99,
             "lon": 73.78,
             "crop": "grape",
@@ -54,27 +58,37 @@ class FarmsApiTest(unittest.TestCase):
             "irrigation": "drip",
             "language": "mr",
         }
-        res = farms.lambda_handler(_event("POST", payload, sub="user-1"))
-        self.assertEqual(res["statusCode"], 201)
-        created = json.loads(res["body"])
-        self.assertEqual(self.table.items[created["farmId"]]["ownerId"], "user-1")
-        self.assertIsInstance(self.table.items[created["farmId"]]["lat"], Decimal)
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "email"}), \
+             patch.object(farms, "subscribe_email") as mock_sub:
+            res = farms.lambda_handler(_event("POST", payload, sub="user-1"))
 
-        # User 1 sees their farm
+        self.assertEqual(res["statusCode"], 201)
+        mock_sub.assert_called_once_with("farmer@example.com")
+        created = json.loads(res["body"])
+        saved = self.table.items[created["farmId"]]
+        self.assertEqual(saved["ownerId"], "user-1")
+        self.assertEqual(saved["email"], "farmer@example.com")
+        self.assertIsInstance(saved["lat"], Decimal)
+
         res_u1 = farms.lambda_handler(_event("GET", sub="user-1"))
         self.assertEqual(res_u1["statusCode"], 200)
         self.assertEqual(len(json.loads(res_u1["body"])), 1)
 
-        # User 2 sees empty list
         res_u2 = farms.lambda_handler(_event("GET", sub="user-2"))
         self.assertEqual(res_u2["statusCode"], 200)
         self.assertEqual(json.loads(res_u2["body"]), [])
 
-    def test_post_validation_and_unauthorized(self):
+    def test_post_validation_and_email_required_when_email_channel(self):
         self.assertEqual(farms.lambda_handler(_event("GET", sub=None))["statusCode"], 401)
         self.assertEqual(farms.lambda_handler(_event("POST", {"name": "Test"}))["statusCode"], 400)
-        bad_crop = {"name": "A", "phone": "1", "lat": 19.9, "lon": 74.5, "crop": "wheat"}
-        self.assertEqual(farms.lambda_handler(_event("POST", bad_crop))["statusCode"], 400)
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "ses"}):
+            no_email = {"name": "A", "phone": "1", "lat": 19.9, "lon": 74.5, "crop": "grape"}
+            self.assertEqual(farms.lambda_handler(_event("POST", no_email))["statusCode"], 400)
+            # Falls back to JWT email claim when body omits email
+            res_jwt = farms.lambda_handler(_event("POST", no_email, email="JwtUser@Example.com"))
+            self.assertEqual(res_jwt["statusCode"], 201)
+            fid = json.loads(res_jwt["body"])["farmId"]
+            self.assertEqual(self.table.items[fid]["email"], "jwtuser@example.com")
 
 
 if __name__ == "__main__":

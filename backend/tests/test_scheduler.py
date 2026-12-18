@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 import types
 import unittest
 from unittest.mock import patch
@@ -24,28 +25,36 @@ class FakeFarmsTable:
 
 
 class SchedulerTest(unittest.TestCase):
-    def test_notifies_only_when_high_or_critical_and_changed(self):
+    def test_notifies_only_when_high_or_critical_changed_and_not_in_cooldown(self):
+        now = int(time.time())
         farms = FakeFarmsTable([
-            {"farmId": "f1", "crop": "grape", "lastRisk": "LOW"},      # LOW -> HIGH: notify
-            {"farmId": "f2", "crop": "grape", "lastRisk": "HIGH"},     # HIGH -> HIGH: skip
-            {"farmId": "f3", "crop": "grape", "lastRisk": "HIGH"},     # HIGH -> CRITICAL: notify
-            {"farmId": "f4", "crop": "grape", "lastRisk": None},       # None -> LOW: skip
+            {"farmId": "f1", "crop": "grape", "lastRisk": "LOW", "lastAlertAt": 0},       # notify + update
+            {"farmId": "f2", "crop": "grape", "lastRisk": "HIGH", "lastAlertAt": 0},      # unchanged: skip
+            {"farmId": "f3", "crop": "grape", "lastRisk": "HIGH", "lastAlertAt": now},    # cooldown: skip + keep lastRisk
+            {"farmId": "f4", "crop": "grape", "lastRisk": None, "lastAlertAt": 0},        # LOW: update lastRisk, no notify
+            {"farmId": "f5", "crop": "grape", "lastRisk": "LOW", "lastAlertAt": 0},       # send fails: keep lastRisk=LOW
         ])
-        risks = {"f1": "HIGH", "f2": "HIGH", "f3": "CRITICAL", "f4": "LOW"}
+        risks = {"f1": "HIGH", "f2": "HIGH", "f3": "CRITICAL", "f4": "LOW", "f5": "CRITICAL"}
 
         def fake_assess(farm, simulate=False):
             return {"farmId": farm["farmId"], "crop": "grape", "risk": risks[farm["farmId"]], "minTemp": 5.0}
 
+        def fake_send(farm, result):
+            if farm["farmId"] == "f5":
+                raise scheduler.AlertSendError("SesError")
+
         with patch.object(scheduler, "_farms_table", return_value=farms), \
              patch.object(scheduler, "assess_farm", side_effect=fake_assess), \
-             patch.object(scheduler, "send_alert") as mock_send:
+             patch.object(scheduler, "send_alert", side_effect=fake_send) as mock_send:
             summary = scheduler.lambda_handler()
 
-        self.assertEqual(summary, {"checked": 4, "notified": 2})
+        self.assertEqual(summary, {"checked": 5, "notified": 1, "failed": 1})
         notified_ids = [call.args[0]["farmId"] for call in mock_send.call_args_list]
-        self.assertEqual(notified_ids, ["f1", "f3"])
+        self.assertEqual(notified_ids, ["f1", "f5"])
         self.assertEqual(farms.items["f1"]["lastRisk"], "HIGH")
+        self.assertEqual(farms.items["f3"]["lastRisk"], "HIGH")
         self.assertEqual(farms.items["f4"]["lastRisk"], "LOW")
+        self.assertEqual(farms.items["f5"]["lastRisk"], "LOW")
 
 
 if __name__ == "__main__":

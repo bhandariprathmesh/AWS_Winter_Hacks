@@ -6,8 +6,10 @@
       "Effect": "Allow",
       "Action": [
         "sns:Publish",
+        "sns:Subscribe",
         "polly:SynthesizeSpeech",
-        "translate:TranslateText"
+        "ses:SendEmail",
+        "ses:SendRawEmail"
       ],
       "Resource": "*"
     },
