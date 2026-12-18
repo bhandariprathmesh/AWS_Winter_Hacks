@@ -1,0 +1,48 @@
+{
+  "region": "Nashik-West (Trimbak side)",
+  "distanceKm": 5.01,
+  "valleyFarm": {
+    "name": "Nashik-West (Trimbak side) Valley Plot",
+    "crop": "grape",
+    "stage": "berry",
+    "irrigation": "drip",
+    "lat": 19.98703,
+    "lon": 73.64875,
+    "elevationM": 630.0,
+    "surroundingAvgM": 659.8,
+    "valleyPenalty": 2.0,
+    "elevations": [
+      630.0,
+      676.0,
+      673.0,
+      678.0,
+      672.0,
+      668.0,
+      610.0,
+      618.0,
+      683.0
+    ]
+  },
+  "flatFarm": {
+    "name": "Nashik-West (Trimbak side) Flat Plot",
+    "crop": "grape",
+    "stage": "berry",
+    "irrigation": "drip",
+    "lat": 19.98703,
+    "lon": 73.60083,
+    "elevationM": 710.0,
+    "surroundingAvgM": 696.9,
+    "valleyPenalty": 0.0,
+    "elevations": [
+      710.0,
+      750.0,
+      830.0,
+      716.0,
+      704.0,
+      696.0,
+      630.0,
+      613.0,
+      636.0
+    ]
+  }
+}

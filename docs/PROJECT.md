@@ -8,9 +8,11 @@ UNIQUE: valley score, risk window, "Why this alert?", past-night replay,
 Hindi voice, Marathi text.
 STACK: React + Tailwind on Amplify, Cognito, API Gateway, Lambda Python 3.12
 (SAM), DynamoDB, EventBridge (30 min), Open-Meteo, SNS, Polly, Translate, S3,
-CloudWatch. Region ap-southeast-2.
+CloudWatch. Region ap-southeast-2. Alerts: email is the main alert channel
+(SMS is optional if sandbox allows).
 
 API
+API URL and Cognito details live in backend/README.md, not in docs/.
 POST /farms {name,phone,lat,lon,crop,stage,irrigation,language} -> {farmId}
 GET /farms -> [farm]
 GET /farms/{id}/risk -> RESULT
