@@ -409,7 +409,7 @@ def test_get_audio_bytes_uses_bucket_and_key(monkeypatch):
     assert s3.get_calls[0]["Key"].startswith("audio/demo-1/")
 
 
-@pytest.mark.parametrize("bad_channel", ["sms", "push", "whatsapp", ""])
+@pytest.mark.parametrize("bad_channel", ["fax", "push", "whatsapp", ""])
 def test_unknown_alert_channel_raises_value_error(monkeypatch, bad_channel):
     monkeypatch.setenv("ALERT_CHANNEL", bad_channel)
     with pytest.raises(ValueError):

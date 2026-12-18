@@ -205,7 +205,7 @@ def test_bad_result_fields_raise_value_error(field, bad_value):
         assert str(bad_value) in str(exc_info.value)
 
 
-@pytest.mark.parametrize("bad_channel", ["sms", "sns", ""])
+@pytest.mark.parametrize("bad_channel", ["fax", "sns", ""])
 def test_bad_alert_channel_raises_value_error(monkeypatch, bad_channel):
     monkeypatch.setenv("ALERT_CHANNEL", bad_channel)
     farm = copy.deepcopy(MOCK_FARM)

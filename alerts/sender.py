@@ -1,6 +1,7 @@
 from email.message import EmailMessage
 import json
 import os
+import re
 
 
 class AlertSendError(Exception):
@@ -34,6 +35,23 @@ def normalize_email(email: object) -> str:
     if not cleaned or "@" not in cleaned:
         raise ValueError("Invalid email")
     return cleaned
+
+
+def normalize_phone(phone: object) -> str:
+    """Validate and normalize an E.164/Indian phone number, or raise ValueError."""
+    if not isinstance(phone, str):
+        raise ValueError("Invalid phone")
+    cleaned = phone.strip()
+    for ch in (" ", "-", "(", ")"):
+        cleaned = cleaned.replace(ch, "")
+
+    if re.fullmatch(r"\+[1-9][0-9]{7,14}", cleaned):
+        return cleaned
+    if re.fullmatch(r"[6-9][0-9]{9}", cleaned):
+        return f"+91{cleaned}"
+    if re.fullmatch(r"91[0-9]{10}", cleaned):
+        return f"+{cleaned}"
+    raise ValueError("Invalid phone")
 
 
 def _get_sns_client():
@@ -86,6 +104,26 @@ def send_email(
             Message=body,
             MessageAttributes={
                 "email": {"DataType": "String", "StringValue": normalized}
+            },
+        )
+    except Exception as exc:
+        raise AlertSendError(type(exc).__name__) from None
+
+
+def send_sms(phone: str, message: str, sns=None) -> None:
+    """Publish a transactional Frost Guard SMS alert directly to a phone via SNS."""
+    normalized = normalize_phone(phone)
+
+    client = _get_sns_client() if sns is None else sns
+    try:
+        client.publish(
+            PhoneNumber=normalized,
+            Message=message,
+            MessageAttributes={
+                "AWS.SNS.SMS.SMSType": {
+                    "DataType": "String",
+                    "StringValue": "Transactional",
+                }
             },
         )
     except Exception as exc:
