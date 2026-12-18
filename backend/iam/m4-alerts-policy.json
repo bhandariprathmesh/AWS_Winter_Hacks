@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "FrostGuardM4AlertsServices",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "polly:SynthesizeSpeech",
+        "translate:TranslateText"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "FrostGuardM4AudioBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::frost-guard-audio-*/*"
+    },
+    {
+      "Sid": "FrostGuardM4AlertsTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-southeast-2:*:table/FrostGuard-Alerts*"
+    },
+    {
+      "Sid": "FrostGuardM4Logs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:FilterLogEvents",
+        "logs:GetLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-2:*:log-group:/aws/lambda/frost-guard-*"
+    }
+  ]
+}
