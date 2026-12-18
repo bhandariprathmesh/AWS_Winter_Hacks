@@ -1,3 +1,4 @@
+from email.message import EmailMessage
 import json
 import os
 
@@ -14,6 +15,17 @@ def _get_topic_arn() -> str:
     return topic_arn
 
 
+def _get_sender_email() -> str:
+    """Return validated sender email from SENDER_EMAIL or raise ValueError."""
+    raw = os.environ.get("SENDER_EMAIL")
+    if not isinstance(raw, str):
+        raise ValueError("Invalid SENDER_EMAIL")
+    sender = raw.strip()
+    if not sender or "@" not in sender:
+        raise ValueError("Invalid SENDER_EMAIL")
+    return sender
+
+
 def normalize_email(email: object) -> str:
     """Validate and normalize an email address, or raise ValueError."""
     if not isinstance(email, str):
@@ -28,6 +40,12 @@ def _get_sns_client():
     import boto3
 
     return boto3.client("sns")
+
+
+def _get_ses_client():
+    import boto3
+
+    return boto3.client("sesv2")
 
 
 def subscribe_email(email: str, sns=None) -> None:
@@ -69,6 +87,43 @@ def send_email(
             MessageAttributes={
                 "email": {"DataType": "String", "StringValue": normalized}
             },
+        )
+    except Exception as exc:
+        raise AlertSendError(type(exc).__name__) from None
+
+
+def send_ses(
+    email: str, message: str, audio_bytes: bytes, simulated: bool, ses=None
+) -> None:
+    """Send a Frost Guard email alert via Amazon SES with optional MP3 attachment."""
+    sender = _get_sender_email()
+    recipient = normalize_email(email)
+    subject = "TEST: Frost Guard alert" if simulated else "Frost Guard alert"
+    body = (
+        f"{message}\n\nHindi voice alert attached (frost-alert.mp3)."
+        if audio_bytes
+        else message
+    )
+
+    msg = EmailMessage()
+    msg["From"] = sender
+    msg["To"] = recipient
+    msg["Subject"] = subject
+    msg.set_content(body, charset="utf-8")
+    if audio_bytes:
+        msg.add_attachment(
+            audio_bytes,
+            maintype="audio",
+            subtype="mpeg",
+            filename="frost-alert.mp3",
+        )
+
+    client = _get_ses_client() if ses is None else ses
+    try:
+        client.send_email(
+            FromEmailAddress=sender,
+            Destination={"ToAddresses": [recipient]},
+            Content={"Raw": {"Data": msg.as_bytes()}},
         )
     except Exception as exc:
         raise AlertSendError(type(exc).__name__) from None

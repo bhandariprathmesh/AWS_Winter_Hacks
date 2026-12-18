@@ -78,3 +78,11 @@ def make_audio(result: dict, polly=None, s3=None) -> str:
         ContentType="audio/mpeg",
     )
     return get_audio_url(key, s3_client)
+
+
+def get_audio_bytes(result: dict, s3=None) -> bytes:
+    """Download the synthesized MP3 audio bytes for result from S3."""
+    bucket = _get_audio_bucket()
+    key = audio_key(result)
+    client = _get_s3_client() if s3 is None else s3
+    return client.get_object(Bucket=bucket, Key=key)["Body"].read()
