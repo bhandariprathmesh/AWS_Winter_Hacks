@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, MapPin, Sprout } from 'lucide-react';
+import EmailVerificationNotice from '../components/EmailVerificationNotice';
 import FarmMapPicker from '../components/FarmMapPicker';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -46,6 +47,7 @@ export default function RegisterFarmPage() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState(null);
+  const [verificationDismissed, setVerificationDismissed] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
   const selectedCropObj =
@@ -135,6 +137,7 @@ export default function RegisterFarmPage() {
     }
 
     setSubmitting(true);
+    setVerificationDismissed(false);
     try {
       const result = await addFarm(form);
       setSubmitResult(result);
@@ -147,6 +150,7 @@ export default function RegisterFarmPage() {
 
   const handleAddAnother = () => {
     setSubmitResult(null);
+    setVerificationDismissed(false);
     setForm({ ...INITIAL_FORM, email: user?.email || '' });
     setTouched({});
     setErrors({});
@@ -229,6 +233,13 @@ export default function RegisterFarmPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {submitResult && !verificationDismissed && (
+        <EmailVerificationNotice
+          status={submitResult.emailVerification}
+          onDismiss={() => setVerificationDismissed(true)}
+        />
       )}
 
       {submitError && (

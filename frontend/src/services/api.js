@@ -170,7 +170,7 @@ async function requestJson(path, options = {}) {
 /**
  * POST /farms
  * Contract Request: { name, phone, lat, lon, crop, stage, irrigation, language, email? }
- * Contract Response: { farmId }
+ * Contract Response: { farmId, emailVerification? }
  */
 export async function registerFarm(payload) {
   const trimmedEmail = payload.email ? String(payload.email).trim() : '';
@@ -199,6 +199,7 @@ export async function registerFarm(payload) {
     return {
       farmId: demoId,
       farm: demoFarm,
+      emailVerification: 'skipped',
       source: 'demo',
     };
   }
@@ -211,6 +212,7 @@ export async function registerFarm(payload) {
   return {
     farmId: data.farmId,
     farm: { ...requestBody, phone: maskPhone(requestBody.phone), farmId: data.farmId },
+    emailVerification: data?.emailVerification || 'skipped',
     source: 'live',
   };
 }

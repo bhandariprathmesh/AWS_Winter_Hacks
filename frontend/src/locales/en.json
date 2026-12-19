@@ -510,5 +510,14 @@
       "notConfigured": "Authentication is not configured in this environment.",
       "generic": "Unable to complete authentication. Please try again."
     }
+  },
+  "emailVerification": {
+    "dismiss": "Dismiss",
+    "createdTitle": "Email verification required",
+    "createdMessage": "We sent a verification email from Amazon. Open it within 24 hours and click the link once. Until you do, you will not receive alerts. Check your spam folder too.",
+    "existsTitle": "Email verified",
+    "existsMessage": "Your email is already verified. You will receive alerts.",
+    "failedTitle": "Email verification failed",
+    "failedMessage": "We could not start email verification. Alerts may not reach you. Please try again later."
   }
 }
