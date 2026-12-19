@@ -2,7 +2,7 @@
 
 - **Event:** AWS Winter Hacks (17–20 Dec 2026)
 - **Region:** `ap-southeast-2`
-- **Live URL:** [FILL IN]
+- **Live URL:** https://aws-winter-hacks-6a5tjv.amplify.app
 - **Team:** [FILL IN]
 
 ## Problem

@@ -2,7 +2,7 @@
 
 Farm-specific evening-before cold and frost risk warning system built for **AWS Winter Hacks** (`ap-southeast-2`).
 
-- **Live URL:** [FILL IN]
+- **Live URL:** https://aws-winter-hacks-6a5tjv.amplify.app
 - **Team:** [FILL IN]
 
 ## Problem
