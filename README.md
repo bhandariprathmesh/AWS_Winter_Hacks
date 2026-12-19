@@ -57,7 +57,23 @@ Sudden nighttime temperature drops and calm, clear radiation frost can injure se
 
 ## Screenshots
 
-*(Add UI screenshots under `docs/screenshots/`.)*
+### Home
+![Home](docs/screenshots/01-home.png)
+
+### Farm Registration Map
+![Register Farm Map](docs/screenshots/02-register-map.png)
+
+### Dashboard & Valley Score
+![Dashboard and Valley Score](docs/screenshots/03-dashboard-valley-score.png)
+
+### Simulated Frost Alert
+![Test Frost Alert](docs/screenshots/04-test-frost-alert.png)
+
+### Alert History
+![Alert History](docs/screenshots/05-alert-history.png)
+
+### Mobile View
+![Mobile View](docs/screenshots/06-mobile-view.png)
 
 ## Risk Bands and Advice Sources
 
