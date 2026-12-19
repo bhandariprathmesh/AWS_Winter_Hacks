@@ -116,6 +116,72 @@ class FarmsApiTest(unittest.TestCase):
         self.assertIn("AlertSendError", joined)
         self.assertNotIn("farmer@example.com", joined)
 
+    def test_ensure_ses_identity_statuses_for_ses_channel(self):
+        payload = {
+            "name": "Nashik Vineyard",
+            "phone": "+910000000000",
+            "email": "  Farmer@Example.COM ",
+            "lat": 19.99,
+            "lon": 73.78,
+            "crop": "grape",
+        }
+        for channel, status in (("ses", "created"), ("ses,email", "exists")):
+            with patch.dict(os.environ, {"ALERT_CHANNEL": channel}), \
+                 patch.object(farms, "subscribe_email"), \
+                 patch.object(farms, "ensure_ses_identity", return_value=status) as mock_verify:
+                res = farms.lambda_handler(_event("POST", dict(payload), sub="user-1"))
+
+            self.assertEqual(res["statusCode"], 201)
+            body = json.loads(res["body"])
+            self.assertEqual(body["emailVerification"], status)
+            mock_verify.assert_called_once_with("farmer@example.com")
+
+    def test_ensure_ses_identity_failure_still_returns_201_and_logs_class_name(self):
+        payload = {
+            "name": "Nashik Vineyard",
+            "phone": "+910000000000",
+            "email": "farmer@example.com",
+            "lat": 19.99,
+            "lon": 73.78,
+            "crop": "grape",
+        }
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "ses"}), \
+             patch.object(
+                 farms,
+                 "ensure_ses_identity",
+                 side_effect=RuntimeError("farmer@example.com secret-ses-error"),
+             ), \
+             self.assertLogs(farms.logger, level="WARNING") as logs:
+            res = farms.lambda_handler(_event("POST", payload, sub="user-1"))
+
+        self.assertEqual(res["statusCode"], 201)
+        body = json.loads(res["body"])
+        self.assertIn(body["farmId"], self.table.items)
+        self.assertEqual(body["emailVerification"], "failed")
+        joined = "\n".join(logs.output)
+        self.assertIn("RuntimeError", joined)
+        self.assertNotIn("farmer@example.com", joined)
+        self.assertNotIn("secret-ses-error", joined)
+
+    def test_ensure_ses_identity_skipped_for_non_ses_channels(self):
+        payload = {
+            "name": "Nashik Vineyard",
+            "phone": "+910000000000",
+            "email": "farmer@example.com",
+            "lat": 19.99,
+            "lon": 73.78,
+            "crop": "grape",
+        }
+        for channel in ("email", "mock"):
+            with patch.dict(os.environ, {"ALERT_CHANNEL": channel}), \
+                 patch.object(farms, "subscribe_email"), \
+                 patch.object(farms, "ensure_ses_identity") as mock_verify:
+                res = farms.lambda_handler(_event("POST", dict(payload), sub="user-1"))
+
+            self.assertEqual(res["statusCode"], 201)
+            self.assertEqual(json.loads(res["body"])["emailVerification"], "skipped")
+            mock_verify.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

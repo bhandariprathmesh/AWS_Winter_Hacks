@@ -12,6 +12,12 @@
       "Resource": "*"
     },
     {
+      "Sid": "FrostGuardM4SESIdentities",
+      "Effect": "Allow",
+      "Action": "ses:CreateEmailIdentity",
+      "Resource": "arn:aws:ses:ap-southeast-2:*:identity/*"
+    },
+    {
       "Sid": "FrostGuardM4AlertsTopic",
       "Effect": "Allow",
       "Action": [

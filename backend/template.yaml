@@ -150,6 +150,9 @@ Resources:
             - Effect: Allow
               Action: sns:Subscribe
               Resource: !Ref AlertTopic
+            - Effect: Allow
+              Action: ses:CreateEmailIdentity
+              Resource: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
       Events:
         CreateFarm:
           Type: HttpApi

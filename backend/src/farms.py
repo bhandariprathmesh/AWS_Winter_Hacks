@@ -9,7 +9,7 @@ _ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if os.path.isdir(os.path.join(_ROOT_DIR, "alerts")) and _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
-from alerts.sender import subscribe_email  # noqa: E402
+from alerts.sender import ensure_ses_identity, subscribe_email  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,16 @@ def create_farm(body, owner_id, fallback_email=""):
         "language": str(body.get("language") or "en").strip(),
     }
     _farms_table().put_item(Item=to_ddb(item))
-    return response(201, {"farmId": farm_id})
+
+    email_verification = "skipped"
+    if "ses" in active_email and email:
+        try:
+            email_verification = ensure_ses_identity(email)
+        except Exception as exc:
+            logger.warning("ses_verify_failed error=%s", type(exc).__name__)
+            email_verification = "failed"
+
+    return response(201, {"farmId": farm_id, "emailVerification": email_verification})
 
 
 def list_farms(owner_id):
