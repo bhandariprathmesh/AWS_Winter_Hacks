@@ -436,7 +436,11 @@
     "noPinSelected": "कोई पिन नहीं चुना गया",
     "pinReset": "पिन {{name}} पर रीसेट किया गया।",
     "centeredOn": "नक्शा {{name}} पर केंद्रित किया गया।",
-    "popupTitle": "चुना गया खेत स्थान"
+    "popupTitle": "चुना गया खेत स्थान",
+    "presets": {
+      "demoValleyTrimbak": "डेमो घाटी प्लॉट (त्र्यंबक)",
+      "demoFlatTrimbak": "डेमो समतल प्लॉट (त्र्यंबक)"
+    }
   },
   "alerts": {
     "eyebrow": "पाला सूचनाएं",

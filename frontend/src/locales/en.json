@@ -436,7 +436,11 @@
     "noPinSelected": "No pin selected",
     "pinReset": "Pin reset to {{name}}.",
     "centeredOn": "Centered on {{name}}.",
-    "popupTitle": "Selected Farm Location"
+    "popupTitle": "Selected Farm Location",
+    "presets": {
+      "demoValleyTrimbak": "Demo valley plot (Trimbak)",
+      "demoFlatTrimbak": "Demo flat plot (Trimbak)"
+    }
   },
   "alerts": {
     "eyebrow": "Frost Notifications",

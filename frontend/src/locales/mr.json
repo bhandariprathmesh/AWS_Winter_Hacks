@@ -436,7 +436,11 @@
     "noPinSelected": "पिन निवडलेला नाही",
     "pinReset": "पिन {{name}} वर रीसेट केला.",
     "centeredOn": "नकाशा {{name}} वर केंद्रित केला.",
-    "popupTitle": "निवडलेले शेत ठिकाण"
+    "popupTitle": "निवडलेले शेत ठिकाण",
+    "presets": {
+      "demoValleyTrimbak": "डेमो दरी प्लॉट (त्र्यंबक)",
+      "demoFlatTrimbak": "डेमो सपाट प्लॉट (त्र्यंबक)"
+    }
   },
   "alerts": {
     "eyebrow": "थंडी सूचना",

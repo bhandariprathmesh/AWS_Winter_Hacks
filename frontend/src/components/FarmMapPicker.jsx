@@ -157,6 +157,7 @@ export default function FarmMapPicker({ lat, lon, onChange }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[12px] font-medium text-agri-800/75">{t('map.quickAreas')}</span>
         {PRESET_LOCATIONS.map((preset) => {
+          const label = preset.key ? t(`map.presets.${preset.key}`) : preset.name;
           const isSelected =
             hasPin &&
             Math.abs(pinLat - preset.lat) < 0.005 &&
@@ -167,7 +168,7 @@ export default function FarmMapPicker({ lat, lon, onChange }) {
               type="button"
               onClick={() => {
                 onChange(roundCoord(preset.lat), roundCoord(preset.lon));
-                setGeoStatus({ type: 'info', key: 'map.centeredOn', vars: { name: preset.name } });
+                setGeoStatus({ type: 'info', key: 'map.centeredOn', vars: { name: label } });
               }}
               aria-pressed={isSelected}
               className={`rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-colors ${
@@ -176,7 +177,7 @@ export default function FarmMapPicker({ lat, lon, onChange }) {
                   : 'border-cream-300 bg-white text-agri-900 hover:bg-sage-50'
               }`}
             >
-              {preset.name}
+              {label}
             </button>
           );
         })}

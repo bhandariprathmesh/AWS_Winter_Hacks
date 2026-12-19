@@ -50,6 +50,8 @@ export const PRESET_LOCATIONS = [
   { name: 'Dindori Vineyards', lat: 20.203, lon: 73.838 },
   { name: 'Baramati Basin (Pune)', lat: 18.151, lon: 74.577 },
   { name: 'Tasgaon Farms (Sangli)', lat: 17.033, lon: 74.604 },
+  { key: 'demoValleyTrimbak', name: 'Demo valley plot (Trimbak)', lat: 19.98703, lon: 73.64875 },
+  { key: 'demoFlatTrimbak', name: 'Demo flat plot (Trimbak)', lat: 19.98703, lon: 73.60083 },
 ];
 
 export const DEMO_FARMS = [
