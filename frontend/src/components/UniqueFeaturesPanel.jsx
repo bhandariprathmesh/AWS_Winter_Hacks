@@ -13,7 +13,7 @@ import { Clock, Mountain, Pause, Play, Volume2 } from 'lucide-react';
 import replayDemo from '../../../docs/replay_demo.json';
 import { useLanguage } from '../context/LanguageContext';
 import { useFarms } from '../hooks/useFarms';
-import { getRiskStyle } from './RiskBadge';
+import RiskBadge, { getRiskStyle } from './RiskBadge';
 
 function getSlotHour(item) {
   if (item?.time) return item.time;
