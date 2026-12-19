@@ -42,6 +42,7 @@ export default function DashboardPage() {
     simulating,
     error,
     checkedActions,
+    loadFarms,
     refreshRisk,
     triggerSimulation,
   } = useFarms();
@@ -60,9 +61,9 @@ export default function DashboardPage() {
     adviceList.length > 0 ? Math.round((completedActions / adviceList.length) * 100) : 100;
 
   const hourly = riskData?.hourly || [];
-  const currentTemp = hourly[0]?.temp ?? riskData?.minTemp ?? '--';
-  const currentHumidity = hourly[0]?.humidity ?? '--';
-  const currentDewPoint = hourly[0]?.dewPoint ?? '--';
+  const currentTemp = hourly[0]?.temp ?? hourly[0]?.temperature ?? riskData?.minTemp ?? null;
+  const currentHumidity = hourly[0]?.humidity ?? null;
+  const currentDewPoint = hourly[0]?.dewPoint ?? hourly[0]?.dew_point ?? null;
   const rawValleyScore = riskData?.valleyScore ?? riskData?.previewMeta?.valleyScore;
   const valleyScore =
     typeof rawValleyScore === 'number'
@@ -170,7 +171,7 @@ export default function DashboardPage() {
           <span>{error}</span>
           <button
             type="button"
-            onClick={() => refreshRisk(selectedFarmId)}
+            onClick={() => (selectedFarmId ? refreshRisk(selectedFarmId) : loadFarms())}
             className="rounded-full border border-red-300 bg-white px-3.5 py-1 text-[12px] font-semibold text-red-800 hover:bg-red-50"
           >
             {t('dashboard.retry')}
@@ -254,7 +255,7 @@ export default function DashboardPage() {
                         {t('dashboard.minForecast')}
                       </p>
                       <p className="text-3xl font-extrabold leading-none text-[#B8D98A]">
-                        {riskData?.minTemp !== undefined ? `${riskData.minTemp}°C` : '--'}
+                        {riskData?.minTemp != null ? `${riskData.minTemp}°C` : '--'}
                       </p>
                     </div>
                   </div>
@@ -304,13 +305,13 @@ export default function DashboardPage() {
             <div className="rounded-2xl border border-cream-300/80 bg-white p-4 shadow-subtle">
               <p className="text-[12px] font-medium text-agri-800/75">{t('dashboard.statMinTemp')}</p>
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-[#4A6B1F]">
-                {riskData?.minTemp !== undefined ? `${riskData.minTemp}°C` : '--'}
+                {riskData?.minTemp != null ? `${riskData.minTemp}°C` : '--'}
               </p>
             </div>
             <div className="rounded-2xl border border-cream-300/80 bg-white p-4 shadow-subtle">
               <p className="text-[12px] font-medium text-agri-800/75">{t('dashboard.statCurrentTemp')}</p>
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-agri-900">
-                {currentTemp}°C
+                {currentTemp != null ? `${currentTemp}°C` : '--'}
               </p>
             </div>
             <div className="rounded-2xl border border-cream-300/80 bg-white p-4 shadow-subtle">
@@ -319,13 +320,13 @@ export default function DashboardPage() {
                 <span>{t('dashboard.statHumidity')}</span>
               </p>
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-agri-900">
-                {currentHumidity}%
+                {currentHumidity != null ? `${currentHumidity}%` : '--'}
               </p>
             </div>
             <div className="rounded-2xl border border-cream-300/80 bg-white p-4 shadow-subtle">
               <p className="text-[12px] font-medium text-agri-800/75">{t('dashboard.statDewPoint')}</p>
               <p className="mt-1 text-2xl font-extrabold tracking-tight text-agri-900">
-                {currentDewPoint}°C
+                {currentDewPoint != null ? `${currentDewPoint}°C` : '--'}
               </p>
             </div>
             <div className="col-span-2 rounded-2xl border border-sage-200 bg-sage-50 p-4 shadow-subtle sm:col-span-1">

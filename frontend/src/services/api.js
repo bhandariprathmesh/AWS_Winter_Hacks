@@ -56,6 +56,14 @@ function saveDemoFarms(farms) {
   }
 }
 
+export function clearDemoStorage() {
+  try {
+    sessionStorage.removeItem(DEMO_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 async function getBearerToken() {
   if (!isCognitoConfigured()) return null;
   try {
@@ -136,6 +144,14 @@ async function requestJson(path, options = {}) {
         });
       }
 
+      if (response.status === 429) {
+        throw new ApiError('Please wait a few minutes before testing again.', {
+          status: 429,
+          code: 'RATE_LIMITED',
+          translationKey: 'errors.rateLimited',
+        });
+      }
+
       if (response.status >= 500) {
         throw new ApiError(detail || 'Server error, try again.', {
           status: response.status,
@@ -173,17 +189,17 @@ async function requestJson(path, options = {}) {
  * Contract Response: { farmId }
  */
 export async function registerFarm(payload) {
-  const trimmedEmail = payload.email ? String(payload.email).trim() : '';
+  const trimmedEmail = String(payload.email || '').trim();
   const requestBody = {
     name: payload.name.trim(),
     phone: payload.phone.trim(),
-    lat: Number(payload.lat),
-    lon: Number(payload.lon),
+    lat: Number(Number(payload.lat).toFixed(5)),
+    lon: Number(Number(payload.lon).toFixed(5)),
     crop: payload.crop,
     stage: payload.stage,
     irrigation: payload.irrigation,
     language: payload.language,
-    ...(trimmedEmail ? { email: trimmedEmail } : {}),
+    email: trimmedEmail,
   };
 
   if (!API_BASE_URL) {

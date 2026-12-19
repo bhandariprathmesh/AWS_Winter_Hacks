@@ -197,7 +197,7 @@ export default function TemperatureTrendSection() {
                     <Line
                       type="monotone"
                       dataKey="temp"
-                      name="Air Temp (°C)"
+                      name={t('chart.airTemp')}
                       stroke="#2E4315"
                       strokeWidth={2.75}
                       dot={{ r: 3.5, fill: '#FBF9F4', stroke: '#4a6b1f', strokeWidth: 2 }}
