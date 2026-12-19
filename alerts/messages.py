@@ -15,12 +15,29 @@ TEST_PREFIX = {
     "mr": "चाचणी: ",
 }
 
-SPEECH_TEMPLATE = (
-    "फ्रॉस्ट गार्ड चेतावनी। {crop} पर ठंड का {risk} खतरा। "
-    "न्यूनतम तापमान {temp} डिग्री सेल्सियस। समय {start} से {end} तक। {action}"
-)
+SPEECH_TEMPLATES = {
+    "en": (
+        "Frost Guard alert. {risk} cold risk for your {crop}. "
+        "Minimum temperature {temp} degrees Celsius. Time {start} to {end}. {action}"
+    ),
+    "hi": (
+        "फ्रॉस्ट गार्ड चेतावनी। {crop} पर ठंड का {risk} खतरा। "
+        "न्यूनतम तापमान {temp} डिग्री सेल्सियस। समय {start} से {end} तक। {action}"
+    ),
+}
 
-SPEECH_TEST_PREFIX = "यह एक टेस्ट है। "
+SPEECH_TIME_SENTENCES = {
+    "en": "Time {start} to {end}. ",
+    "hi": "समय {start} से {end} तक। ",
+}
+
+SPEECH_TEST_PREFIXES = {
+    "en": "This is a test. ",
+    "hi": "यह एक टेस्ट है। ",
+}
+
+SPEECH_TEMPLATE = SPEECH_TEMPLATES["hi"]
+SPEECH_TEST_PREFIX = SPEECH_TEST_PREFIXES["hi"]
 
 RISK_WORDS = {
     "en": {
@@ -158,14 +175,14 @@ def build_message(farm: dict, result: dict) -> str:
     return message
 
 
-def build_speech(result: dict) -> str:
-    """Build the Hindi spoken alert script for text-to-speech synthesis."""
-    lang = "hi"
+def build_speech(result: dict, language: str = "hi") -> str:
+    """Build the spoken alert script for text-to-speech synthesis."""
+    lang = "en" if language == "en" else "hi"
     crop, risk, temp_str, start, end = _validate_and_extract(result, lang)
 
-    template = SPEECH_TEMPLATE
+    template = SPEECH_TEMPLATES[lang]
     if start is None or end is None:
-        template = template.replace("समय {start} से {end} तक। ", "")
+        template = template.replace(SPEECH_TIME_SENTENCES[lang], "")
         start = ""
         end = ""
 
@@ -179,6 +196,6 @@ def build_speech(result: dict) -> str:
     )
 
     if result.get("simulated"):
-        speech = SPEECH_TEST_PREFIX + speech
+        speech = SPEECH_TEST_PREFIXES[lang] + speech
 
     return speech

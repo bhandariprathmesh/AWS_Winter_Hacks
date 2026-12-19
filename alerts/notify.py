@@ -82,9 +82,9 @@ def notify(farm: dict, result: dict) -> dict:
     audio_bytes = b""
     if audio_mode == "aws":
         try:
-            audio_url = make_audio(result)
+            audio_url = make_audio(result, farm=farm)
             if "ses" in channels:
-                audio_bytes = get_audio_bytes(result)
+                audio_bytes = get_audio_bytes(result, farm=farm)
         except ValueError:
             raise
         except Exception as exc:

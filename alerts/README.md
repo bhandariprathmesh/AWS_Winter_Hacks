@@ -36,9 +36,17 @@ AWS clients in `sender.py` and `voice.py` use the configured Lambda/AWS CLI regi
 
 - `"email"`/`"ses"` require `farm["email"]` and `"sms"` requires `farm["phone"]` (except for skipped `LOW` alerts). In `"email"` mode, call `alerts.sender.subscribe_email(email)` when registering/updating a farm so its SNS filter policy matches `MessageAttributes["email"]`; in `"ses"` mode, call `alerts.sender.ensure_ses_identity(email)` to trigger SES email verification.
 - `notify()` raises `alerts.sender.AlertSendError` only if all selected send channels fail; do not record that alert as sent.
-- Store `alerts.voice.audio_key(result)` in the `Alerts` table only when `out["audioUrl"]` is non-empty, and call `alerts.voice.get_audio_url(key)` on each listing to refresh the presigned URL.
+- Store `alerts.voice.audio_key(result, farm)` in the `Alerts` table only when `out["audioUrl"]` is non-empty, and call `alerts.voice.get_audio_url(key)` on each listing to refresh the presigned URL.
 - Bundle the `alerts/` directory in the Lambda deployment package.
 - Set the Lambda log level to `INFO` so `"sent"` and `"skipped"` logs appear in CloudWatch.
+
+### Voice Languages (`voice.py`)
+
+| Farm language | Polly audio language | Polly `LanguageCode` | Voice |
+| --- | --- | --- | --- |
+| `en` | English | `en-IN` | `Kajal` (`neural`) |
+| `hi` | Hindi | `hi-IN` | `Kajal` (`neural`) |
+| `mr` | Hindi (no Polly Marathi voice) | `hi-IN` | `Kajal` (`neural`) |
 
 ## 5. Limits
 
