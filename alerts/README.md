@@ -51,7 +51,7 @@ No AWS region is hardcoded in `alerts/`; `boto3` clients use the configured Lamb
 - **SES sandbox:** Sends only to verified addresses; AWS verification links expire after 24 hours.
 - **SNS email:** Subscribers must confirm one SNS subscription email before receiving `"email"` alerts.
 - **Audio links:** History page links are generated fresh on every `GET` request via `get_audio_url(key)` and expire after 1 hour (`3600` seconds).
-- **SMS & duplicates:** SMS cannot be delivered in this AWS project (stays off); duplicate suppression is not handled in `alerts/`.
+- **SMS & duplicates:** SMS cannot be delivered in this AWS project (stays off). Duplicate alerts are prevented by the backend (5-minute cooldown per farm, and the scheduler alerts only when the risk level changes), not inside `alerts/`.
 - **Tested:** Verified with fake-client unit tests (`alerts/tests/`) and against real AWS (`ap-southeast-2`) from a laptop and live in the deployed Lambdas (Polly, S3, SES with MP3 attachment, SNS email) in English and Hindi.
 
 ## 6. Architecture (`ap-southeast-2`)
