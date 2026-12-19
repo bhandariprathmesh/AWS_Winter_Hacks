@@ -19,6 +19,7 @@ export default function WeatherAnalyticsPage() {
     selectedFarm,
     setSelectedFarmId,
     riskData,
+    dataSource,
     loadingRisk,
     simulating,
     error,
@@ -70,6 +71,11 @@ export default function WeatherAnalyticsPage() {
             <CloudSun className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('weather.eyebrow')}</span>
           </p>
+          {dataSource === 'demo' && (
+            <span className="ml-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+              {t('dashboard.demoDataBadge')}
+            </span>
+          )}
           <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-agri-900 sm:text-4xl">
             {t('weather.title')}
           </h1>
@@ -243,6 +249,7 @@ export default function WeatherAnalyticsPage() {
         from={riskData?.from}
         to={riskData?.to}
         crop={cropKey}
+        bands={riskData?.bands}
         simulated={Boolean(riskData?.simulated)}
       />
 

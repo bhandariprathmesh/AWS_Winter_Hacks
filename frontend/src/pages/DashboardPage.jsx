@@ -64,13 +64,8 @@ export default function DashboardPage() {
   const currentTemp = hourly[0]?.temp ?? hourly[0]?.temperature ?? riskData?.minTemp ?? null;
   const currentHumidity = hourly[0]?.humidity ?? null;
   const currentDewPoint = hourly[0]?.dewPoint ?? hourly[0]?.dew_point ?? null;
-  const rawValleyScore = riskData?.valleyScore ?? riskData?.previewMeta?.valleyScore;
-  const valleyScore =
-    typeof rawValleyScore === 'number'
-      ? rawValleyScore
-      : dataSource === 'demo'
-        ? 78
-        : null;
+  const valleyPenalty =
+    typeof riskData?.valleyPenalty === 'number' ? riskData.valleyPenalty : null;
   const riskStyle = getRiskStyle(riskData?.risk);
   const leadReason = riskData?.reasons?.[0] || t('dashboard.leadReasonFallback');
 
@@ -85,6 +80,11 @@ export default function DashboardPage() {
           <p className="inline-flex items-center gap-1.5 rounded-full bg-sage-100 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-[#4A6B1F]">
             <span>{t(getGreetingKey())}</span>
           </p>
+          {dataSource === 'demo' && (
+            <span className="ml-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+              {t('dashboard.demoDataBadge')}
+            </span>
+          )}
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-agri-900 sm:text-4xl">
             {t('dashboard.title')}
           </h1>
@@ -334,10 +334,9 @@ export default function DashboardPage() {
                 <Mountain className="h-3.5 w-3.5 text-[#4A6B1F]" aria-hidden="true" />
                 <span>{t('dashboard.statValleyScore')}</span>
               </p>
-              {valleyScore !== null ? (
+              {valleyPenalty !== null ? (
                 <p className="mt-1 text-2xl font-extrabold tracking-tight text-agri-900">
-                  {valleyScore}
-                  <span className="text-[13px] font-semibold text-agri-800/65">/100</span>
+                  {valleyPenalty > 0 ? `-${valleyPenalty.toFixed(1)}°C` : `${valleyPenalty.toFixed(1)}°C`}
                 </p>
               ) : (
                 <p className="mt-2 text-[12.5px] font-medium text-agri-800/75">
@@ -355,6 +354,7 @@ export default function DashboardPage() {
                 from={riskData?.from}
                 to={riskData?.to}
                 crop={activeCrop}
+                bands={riskData?.bands}
                 simulated={Boolean(riskData?.simulated)}
               />
             </div>

@@ -10,6 +10,17 @@ import { isCognitoConfigured } from './awsConfig';
 
 const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim();
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, '');
+export const IS_DEMO_MODE = !API_BASE_URL && !import.meta.env.PROD;
+
+function assertDemoOrThrow() {
+  if (import.meta.env.PROD) {
+    throw new ApiError('Backend API is not configured in production.', {
+      status: 0,
+      code: 'API_NOT_CONFIGURED',
+      translationKey: 'errors.apiNotConfigured',
+    });
+  }
+}
 
 const DEMO_STORAGE_KEY = 'frost_guard_demo_farms_v1';
 
@@ -203,6 +214,7 @@ export async function registerFarm(payload) {
   };
 
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     const demoId = `farm${Math.floor(100 + Math.random() * 900)}`;
     const demoFarm = {
       ...requestBody,
@@ -237,6 +249,7 @@ export async function registerFarm(payload) {
  */
 export async function getFarms() {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     return { farms: loadDemoFarms(), source: 'demo' };
   }
 
@@ -255,6 +268,7 @@ export async function getFarms() {
  */
 export async function getFarmRisk(farmId, farmDetails = null) {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     const preset = DEMO_RISK_BY_FARM[farmId];
     if (preset) {
       return { riskData: preset, source: 'demo' };
@@ -280,6 +294,7 @@ export async function getFarmRisk(farmId, farmDetails = null) {
  */
 export async function simulateFarmFrost(farmId, farmDetails = null) {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     const farms = loadDemoFarms();
     const matchedFarm = farmDetails || farms.find((f) => f.farmId === farmId) || { farmId };
     return {
@@ -303,6 +318,7 @@ export async function simulateFarmFrost(farmId, farmDetails = null) {
  */
 export async function getFarmAlerts(farmId) {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     return {
       alerts: DEMO_ALERTS_PREVIEW.map((item) => ({ ...item, farmId })),
       source: 'demo',

@@ -98,7 +98,7 @@ export const DEMO_RISK_BY_FARM = {
     from: '2026-12-18T02:00:00+05:30',
     to: '2026-12-18T05:00:00+05:30',
     reasons: [
-      'Air temperature is forecast to drop to 3°C between 02:00 AM and 05:00 AM, below the 4.5°C safe threshold for flowering grape clusters.',
+      'Air temperature is forecast to drop to 3°C between 02:00 AM and 05:00 AM, below the 12°C moderate and 4°C critical bands for flowering grape clusters.',
       'Clear overnight sky and calm winds (under 4 km/h) increase radiative heat loss from vine canopies.',
       'Dew point stays close to air temperature (1.8°C), increasing the chance of frost crystals forming on young flowers.',
       'Low-lying valley terrain allows heavier cold air to pool around the lower rows before sunrise.',
@@ -110,6 +110,8 @@ export const DEMO_RISK_BY_FARM = {
       'Prepare safe orchard smoke/mulch heaters near lower valley rows if temperature drops below 2.5°C.',
     ],
     simulated: false,
+    valleyPenalty: 1.6,
+    bands: { moderate: 12, high: 8, critical: 4 },
     hourly: [
       { time: '18:00', temp: 16.5, dewPoint: 6.0, humidity: 50, windSpeed: 9, risk: 'LOW' },
       { time: '19:00', temp: 14.2, dewPoint: 5.5, humidity: 56, windSpeed: 7, risk: 'LOW' },
@@ -169,6 +171,8 @@ export const DEMO_RISK_BY_FARM = {
       'Hold off foliar fertilizer spraying until daytime temperatures rise above 15°C.',
     ],
     simulated: false,
+    valleyPenalty: 0.6,
+    bands: { moderate: 6, high: 4, critical: 2 },
     hourly: [
       { time: '18:00', temp: 18.0, dewPoint: 7.0, humidity: 48, windSpeed: 10, risk: 'LOW' },
       { time: '20:00', temp: 13.5, dewPoint: 6.2, humidity: 61, windSpeed: 8, risk: 'LOW' },
@@ -216,6 +220,8 @@ export const DEMO_RISK_BY_FARM = {
       'Continue monitoring forecast updates after 06:00 PM tomorrow as winter nights cool further.',
     ],
     simulated: false,
+    valleyPenalty: 0.0,
+    bands: { moderate: 10, high: 4, critical: 2 },
     hourly: [
       { time: '18:00', temp: 20.4, dewPoint: 8.5, humidity: 46, windSpeed: 11, risk: 'LOW' },
       { time: '20:00', temp: 16.8, dewPoint: 8.0, humidity: 56, windSpeed: 9, risk: 'LOW' },
@@ -270,6 +276,13 @@ export function buildSimulatedFrostRisk(farm) {
       'Coordinate with neighboring growers in the valley pocket for early morning smoke/heat circulation.',
     ],
     simulated: true,
+    valleyPenalty: 1.8,
+    bands:
+      crop === 'tomato'
+        ? { moderate: 10, high: 4, critical: 2 }
+        : crop === 'onion'
+          ? { moderate: 6, high: 4, critical: 2 }
+          : { moderate: 12, high: 8, critical: 4 },
     hourly: [
       { time: '18:00', temp: 14.0, dewPoint: 4.0, humidity: 50, windSpeed: 6, risk: 'LOW' },
       { time: '20:00', temp: 10.2, dewPoint: 3.1, humidity: 61, windSpeed: 4, risk: 'LOW' },

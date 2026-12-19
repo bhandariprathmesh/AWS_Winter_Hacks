@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { useLanguage } from '../../context/LanguageContext';
 import { useFarms } from '../../hooks/useFarms';
+import { resolveCropBands } from '../HourlyForecastChart';
 
 const FEATURE_ICONS = [Thermometer, Sprout, Bell];
 
@@ -35,9 +36,10 @@ function ChartTooltip({ active, payload }) {
 }
 
 export default function TemperatureTrendSection() {
-  const { farms, selectedFarmId, setSelectedFarmId, riskData } = useFarms();
+  const { farms, selectedFarmId, setSelectedFarmId, selectedFarm, riskData } = useFarms();
   const { t } = useLanguage();
   const features = t('trend.features');
+  const activeBands = resolveCropBands(riskData?.crop || selectedFarm?.crop || 'grape', riskData?.bands);
 
   const hourlyPoints = useMemo(() => {
     const raw = riskData?.hourly || [];
@@ -167,15 +169,20 @@ export default function TemperatureTrendSection() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={hourlyPoints} margin={{ top: 10, right: 12, left: -12, bottom: 4 }}>
                     <ReferenceArea
-                      y1={6}
+                      y1={activeBands.moderate}
                       y2={chartDomain[1]}
                       fill="#E6EED6"
                       fillOpacity={0.55}
                     />
-                    <ReferenceArea y1={4} y2={6} fill="#FEF3C7" fillOpacity={0.7} />
+                    <ReferenceArea
+                      y1={activeBands.critical}
+                      y2={activeBands.moderate}
+                      fill="#FEF3C7"
+                      fillOpacity={0.7}
+                    />
                     <ReferenceArea
                       y1={chartDomain[0]}
-                      y2={4}
+                      y2={activeBands.critical}
                       fill="#FEE2E2"
                       fillOpacity={0.65}
                     />

@@ -53,7 +53,7 @@
     "grape": {
       "name": "Grapes (द्राक्ष · अंगूर)",
       "short": "Grapes",
-      "threshold": "Alert below 4.5°C",
+      "threshold": "Moderate ≤ 12°C · Critical ≤ 4°C",
       "stageFocus": "Bud break, flowering & berry set",
       "protection": "Brief pre-dawn drip irrigation releases soil warmth beneath the vine canopy.",
       "selected": "Grapes selected",
@@ -69,7 +69,7 @@
     "onion": {
       "name": "Onion (कांदा · प्याज़)",
       "short": "Onion",
-      "threshold": "Alert below 5.5°C",
+      "threshold": "Moderate ≤ 6°C · Critical ≤ 2°C",
       "stageFocus": "Nursery seedlings & bulb initiation",
       "protection": "Steady evening soil moisture reduces leaf-tip chill injury on calm nights.",
       "selected": "Onion selected",
@@ -84,7 +84,7 @@
     "tomato": {
       "name": "Tomato (टोमॅटो · टमाटर)",
       "short": "Tomato",
-      "threshold": "Alert below 6.0°C",
+      "threshold": "Moderate ≤ 10°C · Critical ≤ 2°C",
       "stageFocus": "Flowering & early fruit set",
       "protection": "Row covers along exposed northern edges shield blossoms from cold air drift.",
       "selected": "Tomato selected",
@@ -242,7 +242,8 @@
     "statCurrentTemp": "Current Temp",
     "statHumidity": "Humidity",
     "statDewPoint": "Dew Point",
-    "statValleyScore": "Valley Score",
+    "statValleyScore": "Valley Penalty",
+    "demoDataBadge": "Demo data",
     "recentAlerts": "Recent Alerts",
     "viewAll": "View all →",
     "practiceWarning": "Practice Warning",
@@ -274,9 +275,9 @@
     "dewPointNote": "Frost forms near 0°C",
     "windSpeed": "Wind Speed",
     "thresholdNotes": {
-      "grape": "Flowering clusters risk cold damage below 4.5°C.",
-      "onion": "Leaves and bulb growth slow below 5.5°C.",
-      "tomato": "Blossoms and young fruit chill below 6.0°C."
+      "grape": "Estimated bands: Moderate ≤ 12°C, High ≤ 8°C, Critical ≤ 4°C.",
+      "onion": "Estimated bands: Moderate ≤ 6°C, High ≤ 4°C, Critical ≤ 2°C.",
+      "tomato": "Estimated bands: Moderate ≤ 10°C, High ≤ 4°C, Critical ≤ 2°C."
     },
     "howTitle": "How Tonight's Conditions Cause Frost",
     "dewPointTerm": "Dew point:",
@@ -336,9 +337,9 @@
   "unique": {
     "heading": "Terrain Cooling, Replay & Voice Advisory",
     "subheading": "Inspect how cold air pools in low rows, compare against last night, and listen in your language.",
-    "valleyScore": "Valley Score",
+    "valleyScore": "Valley Penalty",
     "terrainCooling": "Terrain Cooling",
-    "valleyIndexDefault": "Cold-Air Pooling Index",
+    "valleyIndexDefault": "Calm-Night Terrain Cooling",
     "higherColder": "Higher = colder pocket",
     "valleyNoteDefault": "Shows how quickly heavy cold air settles into low-lying field rows overnight.",
     "coldAirDrainage": "Cold-Air Drainage",
@@ -377,7 +378,9 @@
     "voiceError": "Voice pack not installed on this device; text summary is ready above.",
     "voiceUnable": "Unable to play voice message.",
     "voiceStopped": "Voice playback stopped.",
-    "notAvailableLive": "Not available from live data"
+    "notAvailableLive": "Not available from live data",
+    "replayDemoTitle": "Past-Night Replay Demo",
+    "recordedWeatherLabel": "Recorded weather, not a past forecast"
   },
   "register": {
     "eyebrow": "Farm Setup",
@@ -461,7 +464,8 @@
     "forbidden": "You do not have permission to view this farm data.",
     "rateLimited": "Please wait a few minutes before testing again.",
     "serverError": "Server error, try again.",
-    "networkError": "Unable to reach the server. Check your connection and try again."
+    "networkError": "Unable to reach the server. Check your connection and try again.",
+    "apiNotConfigured": "Live backend API is not configured. Please check deployment settings."
   },
   "auth": {
     "eyebrow": "Farmer Account",

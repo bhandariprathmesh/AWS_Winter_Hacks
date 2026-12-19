@@ -22,11 +22,24 @@ function formatShortHour(isoString) {
   return match ? match[1] : '';
 }
 
-const CROP_THRESHOLD_TEMP = {
-  grape: 4.5,
-  onion: 5.5,
-  tomato: 6.0,
+export const FALLBACK_CROP_BANDS = {
+  grape: { moderate: 12, high: 8, critical: 4 },
+  tomato: { moderate: 10, high: 4, critical: 2 },
+  onion: { moderate: 6, high: 4, critical: 2 },
 };
+
+export function resolveCropBands(crop = 'grape', bands = null) {
+  const fallback = FALLBACK_CROP_BANDS[String(crop).toLowerCase()] || FALLBACK_CROP_BANDS.grape;
+  if (
+    bands &&
+    typeof bands.moderate === 'number' &&
+    typeof bands.high === 'number' &&
+    typeof bands.critical === 'number'
+  ) {
+    return bands;
+  }
+  return fallback;
+}
 
 function CustomForecastTooltip({ active, payload, label, t }) {
   if (!active || !payload || payload.length === 0) return null;
@@ -70,6 +83,7 @@ export default function HourlyForecastChart({
   from,
   to,
   crop = 'grape',
+  bands = null,
   simulated = false,
 }) {
   const [showHumidity, setShowHumidity] = useState(true);
@@ -77,7 +91,8 @@ export default function HourlyForecastChart({
   const [showTable, setShowTable] = useState(false);
   const { t } = useLanguage();
 
-  const threshold = CROP_THRESHOLD_TEMP[crop] ?? 4.5;
+  const activeBands = resolveCropBands(crop, bands);
+  const threshold = activeBands.moderate;
   const cropName = t(`crops.${crop}.short`);
 
   const normalized = hourly.map((item) => ({
@@ -215,11 +230,35 @@ export default function HourlyForecastChart({
 
                 <ReferenceLine
                   yAxisId="temp"
-                  y={threshold}
+                  y={activeBands.moderate}
+                  stroke="#D97706"
+                  strokeDasharray="4 4"
+                  label={{
+                    value: `${t('risk.moderate')} (${activeBands.moderate}°C)`,
+                    position: 'insideTopLeft',
+                    fill: '#92400E',
+                    fontSize: 11,
+                  }}
+                />
+                <ReferenceLine
+                  yAxisId="temp"
+                  y={activeBands.high}
+                  stroke="#EA580C"
+                  strokeDasharray="4 4"
+                  label={{
+                    value: `${t('risk.high')} (${activeBands.high}°C)`,
+                    position: 'insideTopLeft',
+                    fill: '#9A3412',
+                    fontSize: 11,
+                  }}
+                />
+                <ReferenceLine
+                  yAxisId="temp"
+                  y={activeBands.critical}
                   stroke="#DC2626"
                   strokeDasharray="4 4"
                   label={{
-                    value: t('chart.cautionLabel', { threshold }),
+                    value: `${t('risk.critical')} (${activeBands.critical}°C)`,
                     position: 'insideBottomLeft',
                     fill: '#991B1B',
                     fontSize: 11,

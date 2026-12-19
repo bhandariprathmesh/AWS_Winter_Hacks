@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
-  API_BASE_URL,
+  IS_DEMO_MODE,
   getFarmRisk,
   getFarms,
   registerFarm,
@@ -23,7 +23,7 @@ export function FarmsProvider({ children }) {
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
   const [riskData, setRiskData] = useState(null);
-  const [dataSource, setDataSource] = useState(API_BASE_URL ? 'live' : 'demo');
+  const [dataSource, setDataSource] = useState(IS_DEMO_MODE ? 'demo' : 'live');
   const [loadingFarms, setLoadingFarms] = useState(true);
   const [loadingRisk, setLoadingRisk] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -37,7 +37,7 @@ export function FarmsProvider({ children }) {
     setSelectedFarmId('');
     setRiskData(null);
     setCheckedActionsByFarm({});
-    setDataSource(API_BASE_URL ? 'live' : 'demo');
+    setDataSource(IS_DEMO_MODE ? 'demo' : 'live');
     setLoadingFarms(false);
     setLoadingRisk(false);
     setSimulating(false);
