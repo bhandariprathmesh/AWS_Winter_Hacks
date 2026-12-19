@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 if "boto3" not in sys.modules:
     sys.modules["boto3"] = types.SimpleNamespace(resource=lambda *a, **kw: None)
 
-from alerts.sender import AlertSendError
+from alerts.sender import AlertSendError, normalize_email
 import farms
 
 
@@ -43,6 +43,14 @@ class FarmsApiTest(unittest.TestCase):
         self.table = FakeTable()
         self.patcher = patch.object(farms, "_farms_table", return_value=self.table)
         self.patcher.start()
+        self.ses_patcher = patch.object(farms, "ensure_ses_identity", return_value="created")
+        self.ses_patcher.start()
+        self.addCleanup(self.ses_patcher.stop)
+        self.sns_patcher = patch.object(
+            farms, "subscribe_email", side_effect=lambda email: normalize_email(email)
+        )
+        self.sns_patcher.start()
+        self.addCleanup(self.sns_patcher.stop)
 
     def tearDown(self):
         self.patcher.stop()
