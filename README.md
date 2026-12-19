@@ -29,8 +29,6 @@ Sudden nighttime temperature drops and calm, clear radiation frost can injure se
 
 ![Frost Guard Architecture](docs/architecture.png)
 
-*(Pending upload if `docs/architecture.png` is not yet in the repository.)*
-
 | AWS Service (`ap-southeast-2`) | Role in Frost Guard |
 | --- | --- |
 | **AWS Amplify** | Hosts the React + Tailwind frontend (`frontend/amplify.yml`). |
@@ -46,6 +44,16 @@ Sudden nighttime temperature drops and calm, clear radiation frost can injure se
 | **Amazon CloudWatch** | Structured JSON Lambda logs (`INFO` level) without PII or presigned links. |
 | **AWS SAM** | Infrastructure as code and deployment (`backend/template.yaml`, `backend/samconfig.toml`). |
 | **AWS Budgets** | Monthly `$5 USD` cost budget (`backend/iam/budget.json`). |
+
+## Alerts
+
+- **Channels (`ALERT_CHANNEL`):**
+  - **`ses` (primary):** Sends a raw MIME email via Amazon SES (`alerts.sender.send_ses`) with `frost-alert.mp3` attached and no audio link in the email body.
+  - **`email` (optional):** Publishes via Amazon SNS (`alerts.sender.send_email`) with per-email `FilterPolicy` routing and a 1-hour presigned S3 audio link in the body (farmers confirm one SNS subscription email first).
+  - **`mock`:** Logs at `INFO` without sending externally (cannot be combined with other channels). Non-simulated `LOW` risk alerts are skipped across all channels; comma-separated channels (e.g. `ses,email`) are supported, and duplicate alerts are prevented in `backend/` via a 5-minute per-farm cooldown and scheduler risk-level-change checks.
+- **Voice languages:** Text templates (`alerts/messages.py`) support English (`en`), Hindi (`hi`), and Marathi (`mr`, defaulting to `en`). Spoken MP3 audio (`alerts.voice` via Amazon Polly `Kajal`, `neural` engine) uses `en-IN` for English farms and `hi-IN` for both Hindi and Marathi farms (Polly has no Marathi voice). MP3 files are stored in S3 (`audio/{farmId}/{hash}.mp3`) and served in dashboard alert history via fresh 1-hour (`3600` s) presigned GET URLs.
+- **SES sandbox:** Because the AWS project (`ap-southeast-2`) is in the Amazon SES sandbox, emails deliver only to verified addresses (`SENDER_EMAIL` and each recipient). Creating a farm with `"ses"` active calls `ensure_ses_identity` (`CreateEmailIdentity`) so the farmer receives an AWS verification link (valid for 24 hours) to click once before alerts can arrive.
+- **SMS status:** Direct-to-phone transactional SMS (`alerts.sender.send_sms` via Amazon SNS) is implemented and unit-tested in `alerts/`, but cannot be delivered in this AWS project, so `"sms"` stays off in deployment.
 
 ## Screenshots
 
