@@ -295,10 +295,10 @@ export default function HourlyForecastChart({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-cream-300 bg-white">
-                  {normalized.map((row) => {
+                  {normalized.map((row, idx) => {
                     const riskStyle = getRiskStyle(row.risk);
                     return (
-                      <tr key={row.time} className="hover:bg-sage-50/70">
+                      <tr key={`${row.time}-${idx}`} className="hover:bg-sage-50/70">
                         <th scope="row" className="px-3.5 py-2 font-semibold text-agri-900">
                           {row.time}
                         </th>

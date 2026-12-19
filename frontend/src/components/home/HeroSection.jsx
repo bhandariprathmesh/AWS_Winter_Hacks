@@ -136,7 +136,7 @@ export default function HeroSection() {
               to="/register"
               className="fg-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#4a6b1f] px-6 py-3 text-base font-bold text-white shadow-lg transition-colors hover:bg-[#3c5818]"
             >
-              <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
+              <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
               <span>{t('hero.primaryCta')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -172,81 +172,103 @@ export default function HeroSection() {
               )}
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold text-agri-800/75">{t('hero.minimum')}</p>
-                <p className="text-4xl font-extrabold tracking-tight text-agri-900">
-                  {riskData?.minTemp !== undefined ? `${riskData.minTemp}°C` : '--'}
-                </p>
-              </div>
-              <RiskBadge level={riskData?.risk || 'LOW'} size="lg" />
-            </div>
-
-            <div className="mt-4 rounded-xl bg-white/85 p-3 ring-1 ring-cream-300/80">
-              {loadingRisk && hourlyPoints.length === 0 ? (
-                <p className="py-5 text-center text-xs font-medium text-agri-800/70">
-                  {t('hero.loadingCurve')}
-                </p>
-              ) : sparkline.line ? (
-                <>
-                  <svg
-                    viewBox="0 0 260 64"
-                    className="h-16 w-full overflow-visible"
-                    role="img"
-                    aria-label={t('hero.sparklineAlt')}
-                  >
-                    <defs>
-                      <linearGradient id="fgHeroSparkFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4a6b1f" stopOpacity="0.28" />
-                        <stop offset="100%" stopColor="#4a6b1f" stopOpacity="0.02" />
-                      </linearGradient>
-                    </defs>
-                    <path d={sparkline.area} fill="url(#fgHeroSparkFill)" />
-                    <path
-                      d={sparkline.line}
-                      fill="none"
-                      stroke="#4a6b1f"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    {sparkline.minPoint && (
-                      <circle
-                        cx={sparkline.minPoint.x}
-                        cy={sparkline.minPoint.y}
-                        r="4"
-                        fill="#FBF9F4"
-                        stroke="#C2410C"
-                        strokeWidth="2.5"
-                      />
-                    )}
-                  </svg>
-                  <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-agri-800/70">
-                    {sparkLabels.map((lbl) => (
-                      <span key={lbl}>{lbl}</span>
-                    ))}
+            {riskData ? (
+              <>
+                <div className="mt-4 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-agri-800/75">{t('hero.minimum')}</p>
+                    <p className="text-4xl font-extrabold tracking-tight text-agri-900">
+                      {riskData.minTemp != null ? `${riskData.minTemp}°C` : '--'}
+                    </p>
                   </div>
-                </>
-              ) : (
-                <p className="py-5 text-center text-xs text-agri-800/70">
-                  {t('hero.hourlyUnavailable')}
-                </p>
-              )}
-            </div>
+                  <RiskBadge level={riskData.risk || 'LOW'} size="lg" />
+                </div>
 
-            <div className="mt-3.5 flex items-center justify-between gap-2 text-xs">
-              <span className="truncate font-medium text-agri-800/80">
-                {selectedFarm
-                  ? `${cropLabel} · ${stageLabel}`
-                  : t('hero.registerPrompt')}
-              </span>
-              <Link
-                to="/dashboard"
-                className="shrink-0 font-bold text-[#4a6b1f] hover:text-agri-900 hover:underline"
-              >
-                {t('hero.fullForecast')}
-              </Link>
-            </div>
+                <div className="mt-4 rounded-xl bg-white/85 p-3 ring-1 ring-cream-300/80">
+                  {loadingRisk && hourlyPoints.length === 0 ? (
+                    <p className="py-5 text-center text-xs font-medium text-agri-800/70">
+                      {t('hero.loadingCurve')}
+                    </p>
+                  ) : sparkline.line ? (
+                    <>
+                      <svg
+                        viewBox="0 0 260 64"
+                        className="h-16 w-full overflow-visible"
+                        role="img"
+                        aria-label={t('hero.sparklineAlt')}
+                      >
+                        <defs>
+                          <linearGradient id="fgHeroSparkFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#4a6b1f" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#4a6b1f" stopOpacity="0.02" />
+                          </linearGradient>
+                        </defs>
+                        <path d={sparkline.area} fill="url(#fgHeroSparkFill)" />
+                        <path
+                          d={sparkline.line}
+                          fill="none"
+                          stroke="#4a6b1f"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {sparkline.minPoint && (
+                          <circle
+                            cx={sparkline.minPoint.x}
+                            cy={sparkline.minPoint.y}
+                            r="4"
+                            fill="#FBF9F4"
+                            stroke="#C2410C"
+                            strokeWidth="2.5"
+                          />
+                        )}
+                      </svg>
+                      <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-agri-800/70">
+                        {sparkLabels.map((lbl) => (
+                          <span key={lbl}>{lbl}</span>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="py-5 text-center text-xs text-agri-800/70">
+                      {t('hero.hourlyUnavailable')}
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-3.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate font-medium text-agri-800/80">
+                    {selectedFarm
+                      ? `${cropLabel} · ${stageLabel}`
+                      : t('hero.registerPrompt')}
+                  </span>
+                  <Link
+                    to="/dashboard"
+                    className="shrink-0 font-bold text-[#4a6b1f] hover:text-agri-900 hover:underline"
+                  >
+                    {t('hero.fullForecast')}
+                  </Link>
+                </div>
+              </>
+            ) : loadingRisk ? (
+              <div className="mt-4 rounded-xl bg-white/85 px-4 py-8 text-center ring-1 ring-cream-300/80">
+                <p className="text-xs font-medium text-agri-800/70">{t('hero.loadingCurve')}</p>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4 rounded-xl bg-white/85 p-5 text-center ring-1 ring-cream-300/80">
+                <p className="text-sm font-medium leading-relaxed text-agri-900">
+                  {t('hero.emptyOutlook')}
+                </p>
+                <Link
+                  to="/register"
+                  className="fg-btn inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-[#4a6b1f] px-5 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#3c5818]"
+                >
+                  <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+                  <span>{t('hero.primaryCta')}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </aside>
         </div>
       </div>

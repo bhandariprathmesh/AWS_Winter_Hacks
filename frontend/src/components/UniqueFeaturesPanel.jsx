@@ -14,6 +14,12 @@ import { useLanguage } from '../context/LanguageContext';
 import { useFarms } from '../hooks/useFarms';
 import { getRiskStyle } from './RiskBadge';
 
+function getSlotHour(item) {
+  if (item?.time) return item.time;
+  const match = String(item?.timestamp || '').match(/T(\d{2}:\d{2})/);
+  return match ? match[1] : '';
+}
+
 export default function UniqueFeaturesPanel({ farm, riskData }) {
   const { t } = useLanguage();
   const { dataSource } = useFarms();
@@ -43,18 +49,24 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
     if (past.length === 0 && dataSource !== 'demo') {
       return [];
     }
-    const pastByHour = new Map(past.map((p) => [p.time, Number(p.temp)]));
+    const pastByHour = new Map(past.map((p) => [getSlotHour(p), Number(p.temp ?? p.temperature)]));
 
     return hourly
-      .filter((h) => pastByHour.has(h.time) || h.time >= '22:00' || h.time <= '06:00')
-      .map((h) => ({
-        time: h.time,
-        tonight: Number(h.temp ?? h.temperature ?? 0),
-        lastNight: pastByHour.has(h.time)
-          ? pastByHour.get(h.time)
-          : Number((Number(h.temp ?? 6) + 1.4).toFixed(1)),
-        risk: h.risk || 'LOW',
-      }));
+      .filter((h) => {
+        const hour = getSlotHour(h);
+        return pastByHour.has(hour) || (hour && (hour >= '22:00' || hour <= '06:00'));
+      })
+      .map((h) => {
+        const hour = getSlotHour(h);
+        return {
+          time: hour,
+          tonight: Number(h.temp ?? h.temperature ?? 0),
+          lastNight: pastByHour.has(hour)
+            ? pastByHour.get(hour)
+            : Number((Number(h.temp ?? h.temperature ?? 6) + 1.4).toFixed(1)),
+          risk: h.risk || 'LOW',
+        };
+      });
   }, [hourly, preview.pastNightHourly, riskData?.pastNightHourly, dataSource]);
 
   useEffect(() => {
@@ -235,16 +247,21 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
             <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {hourly.map((slot, idx) => {
                 const style = getRiskStyle(slot.risk);
-                const prevTemp = idx > 0 ? Number(hourly[idx - 1].temp) : Number(slot.temp);
-                const stepDelta = Number((Number(slot.temp) - prevTemp).toFixed(1));
+                const slotHour = getSlotHour(slot) || '--:--';
+                const slotTemp = Number(slot.temp ?? slot.temperature ?? 0);
+                const prevTemp =
+                  idx > 0
+                    ? Number(hourly[idx - 1].temp ?? hourly[idx - 1].temperature ?? slotTemp)
+                    : slotTemp;
+                const stepDelta = Number((slotTemp - prevTemp).toFixed(1));
                 return (
                   <div
-                    key={slot.time}
+                    key={`${slotHour}-${idx}`}
                     className={`rounded-xl border p-2.5 text-center transition-transform hover:-translate-y-0.5 ${style.bg} ${style.border}`}
                   >
-                    <p className="text-[11px] font-semibold text-agri-900">{slot.time}</p>
+                    <p className="text-[11px] font-semibold text-agri-900">{slotHour}</p>
                     <p className={`mt-0.5 text-[15px] font-bold ${style.text}`}>
-                      {slot.temp}°C
+                      {slotTemp}°C
                     </p>
                     <p className="text-[10px] text-agri-800/70">
                       {idx === 0 ? t('unique.start') : `${stepDelta > 0 ? '+' : ''}${stepDelta}°`}

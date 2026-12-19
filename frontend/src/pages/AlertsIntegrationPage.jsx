@@ -24,6 +24,7 @@ export default function AlertsIntegrationPage() {
     items: [],
     error: '',
   });
+  const [audioErrors, setAudioErrors] = useState({});
 
   useEffect(() => {
     if (routeFarmId && routeFarmId !== selectedFarmId) {
@@ -35,9 +36,11 @@ export default function AlertsIntegrationPage() {
     async (farmId) => {
       if (!farmId) {
         setAlertsState({ loading: false, items: [], error: '' });
+        setAudioErrors({});
         return;
       }
       setAlertsState((prev) => ({ ...prev, loading: true, error: '' }));
+      setAudioErrors({});
       try {
         const result = await getFarmAlerts(farmId);
         setAlertsState({
@@ -130,7 +133,8 @@ export default function AlertsIntegrationPage() {
         ) : (
           <ul className="space-y-3">
             {alertsState.items.map((alertItem, idx) => {
-              const rawTime = alertItem.time || alertItem.timestamp;
+              const rawTime = alertItem.time || alertItem.timestamp || alertItem.createdAt;
+              const itemKey = alertItem.alertId || `${rawTime || 'alert'}-${idx}`;
               const when = rawTime
                 ? formatDateTime(rawTime, {
                     day: '2-digit',
@@ -143,10 +147,11 @@ export default function AlertsIntegrationPage() {
               const langCode = alertItem.language || selectedFarm?.language || 'mr';
               const audioUrl =
                 typeof alertItem.audioUrl === 'string' ? alertItem.audioUrl.trim() : '';
+              const audioFailed = Boolean(audioErrors[itemKey]);
 
               return (
                 <li
-                  key={alertItem.alertId || `${rawTime || 'alert'}-${idx}`}
+                  key={itemKey}
                   className="rounded-2xl border border-cream-300/80 bg-white p-5 shadow-card"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -170,7 +175,7 @@ export default function AlertsIntegrationPage() {
                     <span className="font-semibold text-agri-900">
                       {t(`languages.${langCode}`)}
                     </span>
-                    {riskData?.minTemp !== undefined && (
+                    {riskData?.minTemp != null && (
                       <>
                         {' '}
                         · {t('alerts.minExpectedTemp')}{' '}
@@ -185,10 +190,29 @@ export default function AlertsIntegrationPage() {
                         <Volume2 className="h-3.5 w-3.5 text-[#4A6B1F]" aria-hidden="true" />
                         <span>{t('alerts.audioLabel')}</span>
                       </p>
-                      <audio controls preload="none" src={audioUrl} className="w-full" />
-                      <p className="mt-1.5 text-[11.5px] text-agri-800/70">
-                        {t('alerts.audioExpiryNote')}
-                      </p>
+                      {audioFailed ? (
+                        <p
+                          role="alert"
+                          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-900"
+                        >
+                          {t('alerts.audioExpired')}
+                        </p>
+                      ) : (
+                        <>
+                          <audio
+                            controls
+                            preload="none"
+                            src={audioUrl}
+                            onError={() =>
+                              setAudioErrors((prev) => ({ ...prev, [itemKey]: true }))
+                            }
+                            className="w-full"
+                          />
+                          <p className="mt-1.5 text-[11.5px] text-agri-800/70">
+                            {t('alerts.audioExpiryNote')}
+                          </p>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <p className="mt-2.5 text-[12px] text-agri-800/65">
