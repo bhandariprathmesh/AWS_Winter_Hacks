@@ -1,8 +1,15 @@
 """Lambda handler for POST /farms and GET /farms."""
+import logging
+import os
 import uuid
+
+import alerts.sender
 from db import get_method, get_owner_id, get_table, parse_body, response, to_ddb
 
+logger = logging.getLogger(__name__)
+
 VALID_CROPS = {"grape", "tomato", "onion"}
+VALID_LANGUAGES = {"en", "hi", "mr"}
 REQUIRED_FIELDS = ("name", "phone", "lat", "lon", "crop")
 
 
@@ -15,6 +22,11 @@ def create_farm(body, owner_id):
     if missing:
         return response(400, {"error": f"Missing required fields: {', '.join(missing)}"})
 
+    email_raw = body.get("email")
+    email = email_raw.strip().lower() if isinstance(email_raw, str) else ""
+    if not email or "@" not in email:
+        return response(400, {"error": "Valid email required"})
+
     crop = str(body["crop"]).strip().lower()
     if crop not in VALID_CROPS:
         return response(400, {"error": f"Unsupported crop: {crop}"})
@@ -25,26 +37,48 @@ def create_farm(body, owner_id):
     except (TypeError, ValueError):
         return response(400, {"error": "lat and lon must be numbers"})
 
+    lang_raw = body.get("language")
+    language = lang_raw.strip().lower() if isinstance(lang_raw, str) else "en"
+    if language not in VALID_LANGUAGES:
+        language = "en"
+
     farm_id = uuid.uuid4().hex[:8]
     item = {
         "farmId": farm_id,
         "ownerId": owner_id,
         "name": str(body["name"]).strip(),
         "phone": str(body["phone"]).strip(),
+        "email": email,
         "lat": lat,
         "lon": lon,
         "crop": crop,
         "stage": str(body.get("stage") or "").strip(),
         "irrigation": str(body.get("irrigation") or "none").strip(),
-        "language": str(body.get("language") or "en").strip(),
+        "language": language,
     }
     _farms_table().put_item(Item=to_ddb(item))
+
+    channels = {
+        part.strip().lower()
+        for part in os.environ.get("ALERT_CHANNEL", "").split(",")
+        if part.strip()
+    }
+    if "email" in channels:
+        try:
+            alerts.sender.subscribe_email(email)
+        except Exception as exc:
+            logger.warning("subscribe_failed error=%s", type(exc).__name__)
+
     return response(201, {"farmId": farm_id})
 
 
 def list_farms(owner_id):
     res = _farms_table().scan()
-    items = [it for it in res.get("Items", []) if it.get("ownerId") == owner_id]
+    items = [
+        {k: v for k, v in it.items() if k != "email"}
+        for it in res.get("Items", [])
+        if it.get("ownerId") == owner_id
+    ]
     return response(200, items)
 
 

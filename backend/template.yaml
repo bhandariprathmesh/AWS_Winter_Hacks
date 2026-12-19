@@ -2,17 +2,39 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Frost Guard backend (ap-southeast-2)
 
+Parameters:
+  AlertChannel:
+    Type: String
+    Default: ses
+    AllowedValues:
+      - ses
+      - email
+      - "ses,email"
+      - mock
+  AlertTopicArn:
+    Type: String
+    Default: arn:aws:sns:ap-southeast-2:672768959606:frostguard-alerts
+  SenderEmail:
+    Type: String
+
 Globals:
   Function:
     Runtime: python3.12
     Timeout: 30
     MemorySize: 256
+    LoggingConfig:
+      LogFormat: JSON
+      ApplicationLogLevel: INFO
     Environment:
       Variables:
         FARMS_TABLE: !Ref FarmsTable
         ALERTS_TABLE: !Ref AlertsTable
         WEATHER_CACHE_TABLE: !Ref WeatherCacheTable
         AUDIO_BUCKET: !Ref AudioBucket
+        ALERT_CHANNEL: !Ref AlertChannel
+        AUDIO_MODE: aws
+        ALERT_TOPIC_ARN: !Ref AlertTopicArn
+        SENDER_EMAIL: !Ref SenderEmail
 
 Resources:
   FarmsTable:
@@ -119,9 +141,15 @@ Resources:
       FunctionName: frost-guard-farms
       CodeUri: src/
       Handler: farms.lambda_handler
+      Timeout: 30
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FarmsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Subscribe
+              Resource: !Ref AlertTopicArn
       Events:
         CreateFarm:
           Type: HttpApi
@@ -161,6 +189,7 @@ Resources:
       FunctionName: frost-guard-alerts
       CodeUri: src/
       Handler: alerts_api.lambda_handler
+      Timeout: 60
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref FarmsTable
@@ -168,6 +197,22 @@ Resources:
             TableName: !Ref AlertsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref WeatherCacheTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - polly:SynthesizeSpeech
+                - ses:SendEmail
+                - ses:SendRawEmail
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref AlertTopicArn
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:GetObject
+              Resource: !Sub "${AudioBucket.Arn}/audio/*"
       Events:
         GetAlerts:
           Type: HttpApi
@@ -188,6 +233,7 @@ Resources:
       FunctionName: frost-guard-scheduler
       CodeUri: src/
       Handler: scheduler.lambda_handler
+      Timeout: 120
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref FarmsTable
@@ -195,6 +241,22 @@ Resources:
             TableName: !Ref AlertsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref WeatherCacheTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - polly:SynthesizeSpeech
+                - ses:SendEmail
+                - ses:SendRawEmail
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref AlertTopicArn
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:GetObject
+              Resource: !Sub "${AudioBucket.Arn}/audio/*"
       Events:
         HalfHourCheck:
           Type: Schedule

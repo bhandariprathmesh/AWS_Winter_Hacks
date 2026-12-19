@@ -1,8 +1,13 @@
 """Lambda handler for GET /farms/{id}/alerts and POST /farms/{id}/simulate."""
+import logging
 from boto3.dynamodb.conditions import Key
+
+import alerts.voice
 from alerts_service import send_alert
 from db import get_method, get_owner_id, get_table, response
 from risk_service import assess_farm, get_farm
+
+logger = logging.getLogger(__name__)
 
 
 def _alerts_table():
@@ -14,21 +19,37 @@ def list_alerts(farm_id):
         KeyConditionExpression=Key("farmId").eq(farm_id),
         ScanIndexForward=False,
     )
-    items = [
-        {
-            "time": it["time"],
-            "risk": it["risk"],
-            "message": it["message"],
-            "audioUrl": it.get("audioUrl"),
-        }
-        for it in res.get("Items", [])
-    ]
+    items = []
+    for it in res.get("Items", []):
+        audio_url = None
+        key = it.get("audioKey")
+        if key:
+            try:
+                audio_url = alerts.voice.get_audio_url(key)
+            except Exception as exc:
+                logger.warning("audio_url_failed error=%s", type(exc).__name__)
+                audio_url = None
+        items.append(
+            {
+                "time": it["time"],
+                "risk": it["risk"],
+                "message": it["message"],
+                "audioUrl": audio_url,
+            }
+        )
     return response(200, items)
 
 
 def simulate_farm(farm):
     result = assess_farm(farm, simulate=True)
-    send_alert(farm, result)
+    try:
+        send_alert(farm, result)
+    except Exception as exc:
+        logger.error(
+            "send_failed farmId=%s error=%s",
+            farm.get("farmId"),
+            type(exc).__name__,
+        )
     return response(200, result)
 
 
