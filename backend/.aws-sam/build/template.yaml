@@ -1,6 +1,16 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Frost Guard backend (ap-southeast-2)
+Parameters:
+  AlertChannel:
+    Type: String
+    Default: email
+  AudioMode:
+    Type: String
+    Default: aws
+  SenderEmail:
+    Type: String
+    Default: ''
 Globals:
   Function:
     Runtime: python3.12
@@ -16,6 +26,14 @@ Globals:
           Ref: WeatherCacheTable
         AUDIO_BUCKET:
           Ref: AudioBucket
+        ALERT_CHANNEL:
+          Ref: AlertChannel
+        AUDIO_MODE:
+          Ref: AudioMode
+        ALERT_TOPIC_ARN:
+          Ref: AlertTopic
+        SENDER_EMAIL:
+          Ref: SenderEmail
 Resources:
   FarmsTable:
     Type: AWS::DynamoDB::Table
@@ -62,6 +80,10 @@ Resources:
     Properties:
       BucketName:
         Fn::Sub: frost-guard-audio-${AWS::AccountId}-${AWS::Region}
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: frost-guard-alerts
   UserPool:
     Type: AWS::Cognito::UserPool
     Properties:
@@ -121,6 +143,11 @@ Resources:
       - DynamoDBCrudPolicy:
           TableName:
             Ref: FarmsTable
+      - Statement:
+        - Effect: Allow
+          Action: sns:Subscribe
+          Resource:
+            Ref: AlertTopic
       Events:
         CreateFarm:
           Type: HttpApi
@@ -168,7 +195,7 @@ Resources:
       CodeUri: AlertsFunction
       Handler: alerts_api.lambda_handler
       Policies:
-      - DynamoDBReadPolicy:
+      - DynamoDBCrudPolicy:
           TableName:
             Ref: FarmsTable
       - DynamoDBCrudPolicy:
@@ -177,6 +204,25 @@ Resources:
       - DynamoDBCrudPolicy:
           TableName:
             Ref: WeatherCacheTable
+      - Statement:
+        - Effect: Allow
+          Action: polly:SynthesizeSpeech
+          Resource: '*'
+        - Effect: Allow
+          Action: sns:Publish
+          Resource:
+            Ref: AlertTopic
+        - Effect: Allow
+          Action:
+          - s3:PutObject
+          - s3:GetObject
+          Resource:
+            Fn::Sub: ${AudioBucket.Arn}/audio/*
+        - Effect: Allow
+          Action:
+          - ses:SendEmail
+          - ses:SendRawEmail
+          Resource: '*'
       Events:
         GetAlerts:
           Type: HttpApi
@@ -210,11 +256,30 @@ Resources:
       - DynamoDBCrudPolicy:
           TableName:
             Ref: WeatherCacheTable
+      - Statement:
+        - Effect: Allow
+          Action: polly:SynthesizeSpeech
+          Resource: '*'
+        - Effect: Allow
+          Action: sns:Publish
+          Resource:
+            Ref: AlertTopic
+        - Effect: Allow
+          Action:
+          - s3:PutObject
+          - s3:GetObject
+          Resource:
+            Fn::Sub: ${AudioBucket.Arn}/audio/*
+        - Effect: Allow
+          Action:
+          - ses:SendEmail
+          - ses:SendRawEmail
+          Resource: '*'
       Events:
-        HalfHourCheck:
+        EveningCheck:
           Type: Schedule
           Properties:
-            Schedule: rate(30 minutes)
+            Schedule: cron(0/30 11-16 * * ? *)
             Enabled: true
     Metadata:
       SamResourceId: SchedulerFunction

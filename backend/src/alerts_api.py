@@ -1,9 +1,7 @@
 """Lambda handler for GET /farms/{id}/alerts and POST /farms/{id}/simulate."""
 import logging
 from boto3.dynamodb.conditions import Key
-
-import alerts.voice
-from alerts_service import send_alert
+from alerts_service import fresh_audio_url, is_in_cooldown, send_alert
 from db import get_method, get_owner_id, get_table, response
 from risk_service import assess_farm, get_farm
 
@@ -22,10 +20,9 @@ def list_alerts(farm_id):
     items = []
     for it in res.get("Items", []):
         audio_url = None
-        key = it.get("audioKey")
-        if key:
+        if it.get("audioKey"):
             try:
-                audio_url = alerts.voice.get_audio_url(key)
+                audio_url = fresh_audio_url(it) or None
             except Exception as exc:
                 logger.warning("audio_url_failed error=%s", type(exc).__name__)
                 audio_url = None
@@ -41,6 +38,8 @@ def list_alerts(farm_id):
 
 
 def simulate_farm(farm):
+    if is_in_cooldown(farm):
+        return response(429, {"error": "Alert cooldown active; please wait a few minutes"})
     result = assess_farm(farm, simulate=True)
     try:
         send_alert(farm, result)

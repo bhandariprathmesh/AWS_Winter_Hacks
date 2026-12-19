@@ -1,7 +1,7 @@
-"""EventBridge scheduled job (every 30 min): assess farms and notify on HIGH/CRITICAL change."""
+"""EventBridge evening job: assess all farms and notify on HIGH/CRITICAL change."""
 import logging
 
-from alerts_service import send_alert
+from alerts_service import AlertSendError, is_in_cooldown, send_alert
 from db import get_table
 from risk_service import assess_farm
 
@@ -27,15 +27,20 @@ def lambda_handler(event=None, context=None):
             new_risk = result["risk"]
             prev_risk = farm.get("lastRisk")
 
-            if new_risk != prev_risk:
-                if new_risk in ALERT_LEVELS:
-                    send_alert(farm, result)
-                    notified += 1
-                _farms_table().update_item(
-                    Key={"farmId": farm["farmId"]},
-                    UpdateExpression="SET lastRisk = :r",
-                    ExpressionAttributeValues={":r": new_risk},
-                )
+            if new_risk == prev_risk:
+                continue
+
+            if new_risk in ALERT_LEVELS:
+                if is_in_cooldown(farm):
+                    continue
+                send_alert(farm, result)
+                notified += 1
+
+            _farms_table().update_item(
+                Key={"farmId": farm["farmId"]},
+                UpdateExpression="SET lastRisk = :r",
+                ExpressionAttributeValues={":r": new_risk},
+            )
         except Exception as exc:
             failed += 1
             logger.error(

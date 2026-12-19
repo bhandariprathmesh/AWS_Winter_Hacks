@@ -1,6 +1,14 @@
 """Lambda handler for POST /farms and GET /farms."""
+import os
+import sys
 import uuid
-from db import get_method, get_owner_id, get_table, parse_body, response, to_ddb
+from db import get_method, get_owner_email, get_owner_id, get_table, parse_body, response, to_ddb
+
+_ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if os.path.isdir(os.path.join(_ROOT_DIR, "alerts")) and _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from alerts.sender import AlertSendError, subscribe_email  # noqa: E402
 
 VALID_CROPS = {"grape", "tomato", "onion"}
 REQUIRED_FIELDS = ("name", "phone", "lat", "lon", "crop")
@@ -10,7 +18,13 @@ def _farms_table():
     return get_table("FARMS_TABLE", "FrostGuard-Farms")
 
 
-def create_farm(body, owner_id):
+def _email_channels_active():
+    raw = os.environ.get("ALERT_CHANNEL", "mock")
+    parts = {p.strip().lower() for p in raw.split(",") if p.strip()}
+    return parts & {"email", "ses"}
+
+
+def create_farm(body, owner_id, fallback_email=""):
     missing = [f for f in REQUIRED_FIELDS if body.get(f) in (None, "")]
     if missing:
         return response(400, {"error": f"Missing required fields: {', '.join(missing)}"})
@@ -25,12 +39,26 @@ def create_farm(body, owner_id):
     except (TypeError, ValueError):
         return response(400, {"error": "lat and lon must be numbers"})
 
+    email = str(body.get("email") or "").strip().lower() or fallback_email
+    active_email = _email_channels_active()
+    if active_email and not email:
+        return response(400, {"error": "Missing required field: email"})
+
+    if "email" in active_email and email:
+        try:
+            subscribe_email(email)
+        except ValueError:
+            return response(400, {"error": "Invalid email address"})
+        except AlertSendError:
+            return response(502, {"error": "Failed to subscribe email for alerts"})
+
     farm_id = uuid.uuid4().hex[:8]
     item = {
         "farmId": farm_id,
         "ownerId": owner_id,
         "name": str(body["name"]).strip(),
         "phone": str(body["phone"]).strip(),
+        "email": email,
         "lat": lat,
         "lon": lon,
         "crop": crop,
@@ -59,7 +87,7 @@ def lambda_handler(event, context=None):
             body = parse_body(event)
         except ValueError:
             return response(400, {"error": "Invalid JSON body"})
-        return create_farm(body, owner_id)
+        return create_farm(body, owner_id, get_owner_email(event))
     if method == "GET":
         return list_farms(owner_id)
     return response(405, {"error": f"Method not allowed: {method}"})

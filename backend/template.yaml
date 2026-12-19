@@ -5,17 +5,13 @@ Description: Frost Guard backend (ap-southeast-2)
 Parameters:
   AlertChannel:
     Type: String
-    Default: ses
-    AllowedValues:
-      - ses
-      - email
-      - "ses,email"
-      - mock
-  AlertTopicArn:
+    Default: email
+  AudioMode:
     Type: String
-    Default: arn:aws:sns:ap-southeast-2:672768959606:frostguard-alerts
+    Default: aws
   SenderEmail:
     Type: String
+    Default: ""
 
 Globals:
   Function:
@@ -32,8 +28,8 @@ Globals:
         WEATHER_CACHE_TABLE: !Ref WeatherCacheTable
         AUDIO_BUCKET: !Ref AudioBucket
         ALERT_CHANNEL: !Ref AlertChannel
-        AUDIO_MODE: aws
-        ALERT_TOPIC_ARN: !Ref AlertTopicArn
+        AUDIO_MODE: !Ref AudioMode
+        ALERT_TOPIC_ARN: !Ref AlertTopic
         SENDER_EMAIL: !Ref SenderEmail
 
 Resources:
@@ -84,6 +80,11 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub frost-guard-audio-${AWS::AccountId}-${AWS::Region}
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: frost-guard-alerts
 
   UserPool:
     Type: AWS::Cognito::UserPool
@@ -147,9 +148,8 @@ Resources:
             TableName: !Ref FarmsTable
         - Statement:
             - Effect: Allow
-              Action:
-                - sns:Subscribe
-              Resource: !Ref AlertTopicArn
+              Action: sns:Subscribe
+              Resource: !Ref AlertTopic
       Events:
         CreateFarm:
           Type: HttpApi
@@ -191,7 +191,7 @@ Resources:
       Handler: alerts_api.lambda_handler
       Timeout: 60
       Policies:
-        - DynamoDBReadPolicy:
+        - DynamoDBCrudPolicy:
             TableName: !Ref FarmsTable
         - DynamoDBCrudPolicy:
             TableName: !Ref AlertsTable
@@ -205,9 +205,8 @@ Resources:
                 - ses:SendRawEmail
               Resource: "*"
             - Effect: Allow
-              Action:
-                - sns:Publish
-              Resource: !Ref AlertTopicArn
+              Action: sns:Publish
+              Resource: !Ref AlertTopic
             - Effect: Allow
               Action:
                 - s3:PutObject
@@ -249,19 +248,18 @@ Resources:
                 - ses:SendRawEmail
               Resource: "*"
             - Effect: Allow
-              Action:
-                - sns:Publish
-              Resource: !Ref AlertTopicArn
+              Action: sns:Publish
+              Resource: !Ref AlertTopic
             - Effect: Allow
               Action:
                 - s3:PutObject
                 - s3:GetObject
               Resource: !Sub "${AudioBucket.Arn}/audio/*"
       Events:
-        HalfHourCheck:
+        EveningCheck:
           Type: Schedule
           Properties:
-            Schedule: rate(30 minutes)
+            Schedule: cron(0/30 11-16 * * ? *)
             Enabled: true
 
 Outputs:

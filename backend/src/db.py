@@ -65,3 +65,13 @@ def get_owner_id(event):
         .get("claims", {})
     )
     return claims.get("sub")
+
+
+def get_owner_email(event):
+    claims = (
+        event.get("requestContext", {})
+        .get("authorizer", {})
+        .get("jwt", {})
+        .get("claims", {})
+    )
+    return (claims.get("email") or "").strip().lower()

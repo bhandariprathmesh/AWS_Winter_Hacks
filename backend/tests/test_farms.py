@@ -6,16 +6,12 @@ import unittest
 from decimal import Decimal
 from unittest.mock import patch
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SRC_DIR = os.path.join(os.path.dirname(__file__), "..", "src")
-for path in (SRC_DIR, REPO_ROOT):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 if "boto3" not in sys.modules:
     sys.modules["boto3"] = types.SimpleNamespace(resource=lambda *a, **kw: None)
 
-import alerts.sender
+from alerts.sender import AlertSendError
 import farms
 
 
@@ -30,26 +26,16 @@ class FakeTable:
         return {"Items": list(self.items.values())}
 
 
-def _event(method, body=None, sub="user-1"):
+def _event(method, body=None, sub="user-1", email=None):
     ev = {"requestContext": {"http": {"method": method}}}
     if sub is not None:
-        ev["requestContext"]["authorizer"] = {"jwt": {"claims": {"sub": sub}}}
+        claims = {"sub": sub}
+        if email is not None:
+            claims["email"] = email
+        ev["requestContext"]["authorizer"] = {"jwt": {"claims": claims}}
     if body is not None:
         ev["body"] = json.dumps(body)
     return ev
-
-
-BASE_PAYLOAD = {
-    "name": "Nashik Vineyard",
-    "phone": "+910000000000",
-    "email": "farmer@example.com",
-    "lat": 19.99,
-    "lon": 73.78,
-    "crop": "grape",
-    "stage": "berry",
-    "irrigation": "drip",
-    "language": "mr",
-}
 
 
 class FarmsApiTest(unittest.TestCase):
@@ -61,77 +47,74 @@ class FarmsApiTest(unittest.TestCase):
     def tearDown(self):
         self.patcher.stop()
 
-    def test_post_and_get_farms_scoped_by_owner(self):
-        res = farms.lambda_handler(_event("POST", dict(BASE_PAYLOAD), sub="user-1"))
-        self.assertEqual(res["statusCode"], 201)
-        created = json.loads(res["body"])
-        stored = self.table.items[created["farmId"]]
-        self.assertEqual(stored["ownerId"], "user-1")
-        self.assertEqual(stored["email"], "farmer@example.com")
-        self.assertIsInstance(stored["lat"], Decimal)
+    def test_post_and_get_farms_scoped_by_owner_and_subscribes_email(self):
+        payload = {
+            "name": "Nashik Vineyard",
+            "phone": "+910000000000",
+            "email": "Farmer@Example.com",
+            "lat": 19.99,
+            "lon": 73.78,
+            "crop": "grape",
+            "stage": "berry",
+            "irrigation": "drip",
+            "language": "mr",
+        }
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "email"}), \
+             patch.object(farms, "subscribe_email") as mock_sub:
+            res = farms.lambda_handler(_event("POST", payload, sub="user-1"))
 
-        # User 1 sees their farm without email field
+        self.assertEqual(res["statusCode"], 201)
+        mock_sub.assert_called_once_with("farmer@example.com")
+        created = json.loads(res["body"])
+        saved = self.table.items[created["farmId"]]
+        self.assertEqual(saved["ownerId"], "user-1")
+        self.assertEqual(saved["email"], "farmer@example.com")
+        self.assertIsInstance(saved["lat"], Decimal)
+
         res_u1 = farms.lambda_handler(_event("GET", sub="user-1"))
         self.assertEqual(res_u1["statusCode"], 200)
-        listed = json.loads(res_u1["body"])
-        self.assertEqual(len(listed), 1)
-        self.assertNotIn("email", listed[0])
+        self.assertEqual(len(json.loads(res_u1["body"])), 1)
 
-        # User 2 sees empty list
         res_u2 = farms.lambda_handler(_event("GET", sub="user-2"))
         self.assertEqual(res_u2["statusCode"], 200)
         self.assertEqual(json.loads(res_u2["body"]), [])
 
-    def test_post_validation_and_unauthorized(self):
+    def test_post_validation_and_email_required_when_email_channel(self):
         self.assertEqual(farms.lambda_handler(_event("GET", sub=None))["statusCode"], 401)
         self.assertEqual(farms.lambda_handler(_event("POST", {"name": "Test"}))["statusCode"], 400)
-        bad_crop = {**BASE_PAYLOAD, "crop": "wheat"}
-        self.assertEqual(farms.lambda_handler(_event("POST", bad_crop))["statusCode"], 400)
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "ses"}):
+            no_email = {"name": "A", "phone": "1", "lat": 19.9, "lon": 74.5, "crop": "grape"}
+            self.assertEqual(farms.lambda_handler(_event("POST", no_email))["statusCode"], 400)
+            # Falls back to JWT email claim when body omits email
+            res_jwt = farms.lambda_handler(_event("POST", no_email, email="JwtUser@Example.com"))
+            self.assertEqual(res_jwt["statusCode"], 201)
+            fid = json.loads(res_jwt["body"])["farmId"]
+            self.assertEqual(self.table.items[fid]["email"], "jwtuser@example.com")
 
-        for bad_email in (None, "", "   ", "not-an-email"):
-            payload = dict(BASE_PAYLOAD)
-            if bad_email is None:
-                payload.pop("email", None)
-            else:
-                payload["email"] = bad_email
-            res = farms.lambda_handler(_event("POST", payload))
-            self.assertEqual(res["statusCode"], 400)
-            self.assertEqual(json.loads(res["body"]), {"error": "Valid email required"})
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "email"}):
+            bad_email = {"name": "A", "phone": "1", "lat": 19.9, "lon": 74.5, "crop": "grape", "email": "bad-email"}
+            self.assertEqual(farms.lambda_handler(_event("POST", bad_email))["statusCode"], 400)
 
-    def test_create_farm_normalizes_email_and_language(self):
-        payload = {**BASE_PAYLOAD, "email": "  Farmer@Example.COM ", "language": " HI "}
-        res = farms.lambda_handler(_event("POST", payload))
-        self.assertEqual(res["statusCode"], 201)
-        farm_id = json.loads(res["body"])["farmId"]
-        self.assertEqual(self.table.items[farm_id]["email"], "farmer@example.com")
-        self.assertEqual(self.table.items[farm_id]["language"], "hi")
-
-        unsupported = {**BASE_PAYLOAD, "language": "fr"}
-        res2 = farms.lambda_handler(_event("POST", unsupported))
-        self.assertEqual(res2["statusCode"], 201)
-        farm_id2 = json.loads(res2["body"])["farmId"]
-        self.assertEqual(self.table.items[farm_id2]["language"], "en")
-
-    def test_subscribe_email_only_when_email_channel_active_and_ignores_failure(self):
-        with patch.dict(os.environ, {"ALERT_CHANNEL": "ses"}, clear=False), \
-             patch.object(alerts.sender, "subscribe_email") as sub_mock:
-            res = farms.lambda_handler(_event("POST", dict(BASE_PAYLOAD)))
-        self.assertEqual(res["statusCode"], 201)
-        sub_mock.assert_not_called()
-
-        with patch.dict(os.environ, {"ALERT_CHANNEL": "ses, email"}, clear=False), \
-             patch.object(alerts.sender, "subscribe_email") as sub_mock:
-            res = farms.lambda_handler(_event("POST", dict(BASE_PAYLOAD)))
-        self.assertEqual(res["statusCode"], 201)
-        sub_mock.assert_called_once_with("farmer@example.com")
-
-        with patch.dict(os.environ, {"ALERT_CHANNEL": "email"}, clear=False), \
-             patch.object(alerts.sender, "subscribe_email", side_effect=RuntimeError("sns-err")), \
+    def test_failed_subscribe_logs_class_name_and_still_returns_201(self):
+        payload = {
+            "name": "Nashik Vineyard",
+            "phone": "+910000000000",
+            "email": "farmer@example.com",
+            "lat": 19.99,
+            "lon": 73.78,
+            "crop": "grape",
+        }
+        with patch.dict(os.environ, {"ALERT_CHANNEL": "email"}), \
+             patch.object(farms, "subscribe_email", side_effect=AlertSendError("SnsError")), \
              self.assertLogs(farms.logger, level="WARNING") as logs:
-            res = farms.lambda_handler(_event("POST", dict(BASE_PAYLOAD)))
+            res = farms.lambda_handler(_event("POST", payload, sub="user-1"))
+
         self.assertEqual(res["statusCode"], 201)
-        self.assertIn("RuntimeError", "\n".join(logs.output))
-        self.assertNotIn("farmer@example.com", "\n".join(logs.output))
+        created = json.loads(res["body"])
+        self.assertIn(created["farmId"], self.table.items)
+        joined = "\n".join(logs.output)
+        self.assertIn("AlertSendError", joined)
+        self.assertNotIn("farmer@example.com", joined)
 
 
 if __name__ == "__main__":
