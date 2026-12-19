@@ -1,9 +1,9 @@
-import { createContext, createElement, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
-  API_BASE_URL,
+  IS_DEMO_MODE,
   getFarmRisk,
   getFarms,
   registerFarm,
@@ -14,14 +14,16 @@ import {
 const FarmsContext = createContext(null);
 
 export function FarmsProvider({ children }) {
-  const { authConfigured, authLoading, isAuthenticated, signOut } = useAuth();
+  const { authConfigured, authLoading, isAuthenticated, user, signOut, registerSignOutHandler } =
+    useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const prevUserIdRef = useRef(user?.userId || '');
 
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
   const [riskData, setRiskData] = useState(null);
-  const [dataSource, setDataSource] = useState(API_BASE_URL ? 'live' : 'demo');
+  const [dataSource, setDataSource] = useState(IS_DEMO_MODE ? 'demo' : 'live');
   const [loadingFarms, setLoadingFarms] = useState(true);
   const [loadingRisk, setLoadingRisk] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -30,18 +32,28 @@ export function FarmsProvider({ children }) {
 
   const canLoadFarms = !authConfigured || isAuthenticated;
 
+  const clearFarmData = useCallback(() => {
+    setFarms([]);
+    setSelectedFarmId('');
+    setRiskData(null);
+    setCheckedActionsByFarm({});
+    setDataSource(IS_DEMO_MODE ? 'demo' : 'live');
+    setLoadingFarms(false);
+    setLoadingRisk(false);
+    setSimulating(false);
+    setError('');
+  }, []);
+
+  useEffect(() => registerSignOutHandler(clearFarmData), [registerSignOutHandler, clearFarmData]);
+
   useEffect(() => {
     setUnauthorizedHandler(async () => {
       await signOut();
-      setFarms([]);
-      setSelectedFarmId('');
-      setRiskData(null);
-      setError(t('errors.sessionExpired'));
-      navigate('/login', { replace: true });
+      navigate('/login', { replace: true, state: { sessionExpired: true } });
     });
 
     return () => setUnauthorizedHandler(null);
-  }, [signOut, navigate, t]);
+  }, [signOut, navigate]);
 
   const formatApiError = useCallback(
     (err, fallbackText) => {
@@ -91,17 +103,21 @@ export function FarmsProvider({ children }) {
   useEffect(() => {
     if (authLoading) return;
 
+    const currentUserId = user?.userId || '';
+    const userChanged = prevUserIdRef.current !== currentUserId;
+    prevUserIdRef.current = currentUserId;
+
     if (!canLoadFarms) {
-      setFarms([]);
-      setSelectedFarmId('');
-      setRiskData(null);
-      setError('');
-      setLoadingFarms(false);
+      clearFarmData();
       return;
     }
 
+    if (userChanged) {
+      clearFarmData();
+    }
+
     loadFarms();
-  }, [authLoading, canLoadFarms, loadFarms]);
+  }, [authLoading, canLoadFarms, user?.userId, clearFarmData, loadFarms]);
 
   const selectedFarm = farms.find((f) => f.farmId === selectedFarmId) || null;
 
@@ -148,7 +164,7 @@ export function FarmsProvider({ children }) {
   }, []);
 
   const triggerSimulation = useCallback(async () => {
-    if (!selectedFarmId) return null;
+    if (!selectedFarmId || simulating) return null;
     setSimulating(true);
     setError('');
     try {
@@ -166,7 +182,7 @@ export function FarmsProvider({ children }) {
     } finally {
       setSimulating(false);
     }
-  }, [selectedFarmId, selectedFarm, formatApiError, t]);
+  }, [selectedFarmId, selectedFarm, simulating, formatApiError, t]);
 
   const toggleActionItem = useCallback((farmId, index) => {
     if (!farmId) return;

@@ -34,6 +34,8 @@ past = replay(farm, "2026-01-10")
 
 - `risk`: `"LOW"`, `"MODERATE"`, `"HIGH"`, or `"CRITICAL"`.
 - `from` and `to`: ISO timestamp strings for the contiguous risk window (`<= moderate` threshold), or `null` (`None`) when `risk == "LOW"`.
+- `valleyPenalty`: numeric penalty (`0.0` to `2.0` °C) subtracted on calm, clear hours (`wind < 8`, `cloud < 30`).
+- `bands`: `{"moderate": int, "high": int, "critical": int}` upper temperature limits (°C) for the farm's crop.
 - `hourly`: list of hourly weather dicts (`time`, `temp`, `humidity`, `dewPoint`, `wind`).
 
 ## DynamoDB Float Conversion

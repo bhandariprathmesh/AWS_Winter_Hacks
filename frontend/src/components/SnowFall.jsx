@@ -207,7 +207,7 @@ export default function SnowFall() {
             : 'border-cream-300 bg-white/85 text-slate-400 hover:text-agri-800'
         }`}
       >
-        <Snowflake className="h-4.5 w-4.5" aria-hidden="true" />
+        <Snowflake className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
     </>
   );

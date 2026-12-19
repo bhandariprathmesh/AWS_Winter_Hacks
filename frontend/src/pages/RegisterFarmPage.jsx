@@ -12,13 +12,24 @@ const INITIAL_FORM = {
   name: '',
   phone: '',
   email: '',
-  lat: 20.075,
-  lon: 74.106,
+  lat: '',
+  lon: '',
   crop: 'grape',
   stage: 'flowering',
   irrigation: 'drip',
   language: 'mr',
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FIELD_ORDER = ['name', 'phone', 'email', 'lat', 'lon'];
+
+function hasValidCoord(value) {
+  return value !== '' && value !== null && value !== undefined && Number.isFinite(Number(value));
+}
+
+function formatCoord(value) {
+  return Number(value).toFixed(5);
+}
 
 const CROP_IMAGES = {
   grape: '/images/crops/grapes.jpg',
@@ -32,6 +43,8 @@ export default function RegisterFarmPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const formRef = useRef(null);
+  const locationSectionRef = useRef(null);
+  const submittingRef = useRef(false);
 
   const [form, setForm] = useState(() => ({
     ...INITIAL_FORM,
@@ -54,8 +67,11 @@ export default function RegisterFarmPage() {
     CROP_OPTIONS.find((c) => c.value === form.crop) || CROP_OPTIONS[0];
   const activeCropPhotoSrc = CROP_IMAGES[form.crop] || CROP_IMAGES.grape;
 
-  const hasStep1 = form.name.trim().length >= 2 && form.phone.replace(/\D/g, '').length >= 10;
-  const hasStep2 = Number.isFinite(Number(form.lat)) && Number.isFinite(Number(form.lon));
+  const hasStep1 =
+    form.name.trim().length >= 2 &&
+    form.phone.replace(/\D/g, '').length >= 10 &&
+    EMAIL_RE.test(form.email.trim());
+  const hasStep2 = hasValidCoord(form.lat) && hasValidCoord(form.lon);
 
   const validateValues = (values) => {
     const nextErrors = {};
@@ -66,16 +82,24 @@ export default function RegisterFarmPage() {
     if (digits.length < 10 || digits.length > 13) {
       nextErrors.phone = 'register.errPhone';
     }
-    if (values.email && values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+    const trimmedEmail = String(values.email || '').trim();
+    if (!trimmedEmail) {
+      nextErrors.email = 'register.errEmailRequired';
+    } else if (!EMAIL_RE.test(trimmedEmail)) {
       nextErrors.email = 'register.errEmail';
     }
-    const latNum = Number(values.lat);
-    if (!Number.isFinite(latNum) || latNum < -90 || latNum > 90) {
-      nextErrors.lat = 'register.errLat';
-    }
-    const lonNum = Number(values.lon);
-    if (!Number.isFinite(lonNum) || lonNum < -180 || lonNum > 180) {
-      nextErrors.lon = 'register.errLon';
+    if (!hasValidCoord(values.lat) || !hasValidCoord(values.lon)) {
+      nextErrors.lat = 'register.errLocationRequired';
+      nextErrors.lon = 'register.errLocationRequired';
+    } else {
+      const latNum = Number(values.lat);
+      if (latNum < -90 || latNum > 90) {
+        nextErrors.lat = 'register.errLat';
+      }
+      const lonNum = Number(values.lon);
+      if (lonNum < -180 || lonNum > 180) {
+        nextErrors.lon = 'register.errLon';
+      }
     }
     return nextErrors;
   };
@@ -92,13 +116,15 @@ export default function RegisterFarmPage() {
 
     if (errors[field]) {
       const rechecked = validateValues(next);
-      if (!rechecked[field]) {
-        setErrors((prev) => {
-          const copy = { ...prev };
+      setErrors((prev) => {
+        const copy = { ...prev };
+        if (!rechecked[field]) {
           delete copy[field];
-          return copy;
-        });
-      }
+        } else {
+          copy[field] = rechecked[field];
+        }
+        return copy;
+      });
     }
   };
 
@@ -112,7 +138,8 @@ export default function RegisterFarmPage() {
   };
 
   const handleMapSelect = (lat, lon) => {
-    setForm((prev) => ({ ...prev, lat, lon }));
+    setForm((prev) => ({ ...prev, lat: formatCoord(lat), lon: formatCoord(lon) }));
+    setTouched((prev) => ({ ...prev, lat: true, lon: true }));
     setErrors((prev) => {
       const copy = { ...prev };
       delete copy.lat;
@@ -123,30 +150,46 @@ export default function RegisterFarmPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submittingRef.current) return;
     setSubmitError('');
 
     const validationErrors = validateValues(form);
     setErrors(validationErrors);
     setTouched({ name: true, phone: true, email: true, lat: true, lon: true });
 
-    const errorKeys = Object.keys(validationErrors);
-    if (errorKeys.length > 0) {
-      const firstInvalid = formRef.current?.querySelector(`[name="${errorKeys[0]}"]`);
-      firstInvalid?.focus();
+    const firstInvalidKey = FIELD_ORDER.find((key) => Boolean(validationErrors[key]));
+    if (firstInvalidKey) {
+      const firstInvalid = formRef.current?.querySelector(`[name="${firstInvalidKey}"]`);
+      if (firstInvalidKey === 'lat' || firstInvalidKey === 'lon') {
+        locationSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid?.focus({ preventScroll: true });
+      } else {
+        firstInvalid?.focus();
+      }
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setVerificationDismissed(false);
     try {
-      const result = await addFarm(form);
+      const result = await addFarm({
+        ...form,
+        email: form.email.trim(),
+        lat: Number(formatCoord(form.lat)),
+        lon: Number(formatCoord(form.lon)),
+      });
       setSubmitResult(result);
     } catch (err) {
       setSubmitError(err?.translationKey || 'register.saveError');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
+
+  const showLocationError = Boolean((touched.lat || touched.lon) && (errors.lat || errors.lon));
+  const locationErrorKey = errors.lat || errors.lon;
 
   const handleAddAnother = () => {
     setSubmitResult(null);
@@ -280,7 +323,7 @@ export default function RegisterFarmPage() {
                 className="fg-input w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2 text-agri-900 focus:bg-white"
               />
               {touched.name && errors.name && (
-                <p id="farm-name-error" className="text-[12px] font-medium text-red-700">
+                <p id="farm-name-error" role="alert" className="text-[12px] font-medium text-red-700">
                   {t(errors.name)}
                 </p>
               )}
@@ -315,7 +358,7 @@ export default function RegisterFarmPage() {
                 {t('register.phoneHint')}
               </p>
               {touched.phone && errors.phone && (
-                <p id="phone-error" className="text-[12px] font-medium text-red-700">
+                <p id="phone-error" role="alert" className="text-[12px] font-medium text-red-700">
                   {t(errors.phone)}
                 </p>
               )}
@@ -324,7 +367,7 @@ export default function RegisterFarmPage() {
 
           <div className="space-y-1">
             <label htmlFor="alert-email" className="block text-[13.5px] font-semibold text-agri-900">
-              {t('register.alertEmail')}
+              {t('register.alertEmail')} <span aria-hidden="true" className="text-[#4A6B1F]">*</span>
             </label>
             <input
               id="alert-email"
@@ -333,6 +376,7 @@ export default function RegisterFarmPage() {
               inputMode="email"
               autoComplete="email"
               spellCheck={false}
+              required
               enterKeyHint="next"
               value={form.email}
               onChange={(e) => handleFieldChange('email', e.target.value)}
@@ -342,70 +386,82 @@ export default function RegisterFarmPage() {
                 touched.email && errors.email ? 'email-hint email-error' : 'email-hint'
               }
               placeholder={t('register.alertEmailPlaceholder')}
-              className="fg-input w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2 text-agri-900 focus:bg-white"
+              className={`fg-input w-full rounded-xl border bg-cream-50 px-3.5 py-2 text-agri-900 focus:bg-white ${
+                touched.email && errors.email ? 'border-red-400' : 'border-cream-300'
+              }`}
             />
-            <p id="email-hint" className="text-[11.5px] text-agri-800/70">
+            <p id="email-hint" className="text-[11.5px] leading-relaxed text-agri-800/75">
               {t('register.alertEmailHint')}
             </p>
             {touched.email && errors.email && (
-              <p id="email-error" className="text-[12px] font-medium text-red-700">
+              <p id="email-error" role="alert" className="text-[12px] font-medium text-red-700">
                 {t(errors.email)}
               </p>
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="farm-lat" className="block text-[13.5px] font-semibold text-agri-900">
-                {t('register.lat')} <span aria-hidden="true" className="text-[#4A6B1F]">*</span>
-              </label>
-              <input
-                id="farm-lat"
-                name="lat"
-                type="number"
-                step="0.0001"
-                min="-90"
-                max="90"
-                required
-                value={form.lat}
-                onChange={(e) => handleFieldChange('lat', e.target.value)}
-                onBlur={() => handleBlur('lat')}
-                aria-invalid={Boolean(touched.lat && errors.lat)}
-                aria-describedby={touched.lat && errors.lat ? 'lat-error' : undefined}
-                className="fg-input w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2 text-agri-900 focus:bg-white"
-              />
-              {touched.lat && errors.lat && (
-                <p id="lat-error" className="text-[12px] font-medium text-red-700">
-                  {t(errors.lat)}
-                </p>
-              )}
+          <div className="space-y-2.5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label htmlFor="farm-lat" className="block text-[13.5px] font-semibold text-agri-900">
+                  {t('register.lat')} <span aria-hidden="true" className="text-[#4A6B1F]">*</span>
+                </label>
+                <input
+                  id="farm-lat"
+                  name="lat"
+                  type="text"
+                  inputMode="decimal"
+                  readOnly
+                  required
+                  value={form.lat}
+                  placeholder="—"
+                  aria-invalid={showLocationError}
+                  aria-describedby={
+                    showLocationError ? 'location-auto-hint location-error' : 'location-auto-hint'
+                  }
+                  className={`fg-input w-full cursor-default rounded-xl border bg-sage-50/70 px-3.5 py-2 text-agri-800 placeholder:text-agri-800/40 ${
+                    showLocationError ? 'border-red-400' : 'border-cream-300'
+                  }`}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="farm-lon" className="block text-[13.5px] font-semibold text-agri-900">
+                  {t('register.lon')} <span aria-hidden="true" className="text-[#4A6B1F]">*</span>
+                </label>
+                <input
+                  id="farm-lon"
+                  name="lon"
+                  type="text"
+                  inputMode="decimal"
+                  readOnly
+                  required
+                  value={form.lon}
+                  placeholder="—"
+                  aria-invalid={showLocationError}
+                  aria-describedby={
+                    showLocationError ? 'location-auto-hint location-error' : 'location-auto-hint'
+                  }
+                  className={`fg-input w-full cursor-default rounded-xl border bg-sage-50/70 px-3.5 py-2 text-agri-800 placeholder:text-agri-800/40 ${
+                    showLocationError ? 'border-red-400' : 'border-cream-300'
+                  }`}
+                />
+              </div>
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="farm-lon" className="block text-[13.5px] font-semibold text-agri-900">
-                {t('register.lon')} <span aria-hidden="true" className="text-[#4A6B1F]">*</span>
-              </label>
-              <input
-                id="farm-lon"
-                name="lon"
-                type="number"
-                step="0.0001"
-                min="-180"
-                max="180"
-                required
-                value={form.lon}
-                onChange={(e) => handleFieldChange('lon', e.target.value)}
-                onBlur={() => handleBlur('lon')}
-                aria-invalid={Boolean(touched.lon && errors.lon)}
-                aria-describedby={touched.lon && errors.lon ? 'lon-error' : undefined}
-                className="fg-input w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2 text-agri-900 focus:bg-white"
-              />
-              {touched.lon && errors.lon && (
-                <p id="lon-error" className="text-[12px] font-medium text-red-700">
-                  {t(errors.lon)}
-                </p>
-              )}
+            <div
+              id="location-auto-hint"
+              className="flex items-start gap-2 rounded-xl border border-sage-200 bg-sage-50 px-3.5 py-2.5 text-[12px] leading-snug text-agri-900"
+            >
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#4A6B1F]" aria-hidden="true" />
+              <span>{t('register.locationAutoHint')}</span>
             </div>
+
+            {showLocationError && locationErrorKey && (
+              <p id="location-error" role="alert" className="text-[12px] font-medium text-red-700">
+                {t(locationErrorKey)}
+              </p>
+            )}
           </div>
 
           <fieldset className="space-y-2">
@@ -555,6 +611,7 @@ export default function RegisterFarmPage() {
           </div>
 
           <section
+            ref={locationSectionRef}
             aria-labelledby="map-picker-heading"
             className="space-y-3 rounded-2xl border border-cream-300/80 bg-white p-5 shadow-card"
           >
@@ -566,8 +623,16 @@ export default function RegisterFarmPage() {
                 <MapPin className="h-4 w-4 text-[#4A6B1F]" aria-hidden="true" />
                 <span>{t('register.farmLocation')}</span>
               </h2>
-              <span className="rounded-full bg-sage-100 px-3 py-1 text-[12px] font-semibold text-agri-900">
-                {Number(form.lat).toFixed(4)}, {Number(form.lon).toFixed(4)}
+              <span
+                className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
+                  hasStep2
+                    ? 'bg-sage-100 text-agri-900'
+                    : 'border border-cream-300 bg-cream-50 text-agri-800/75'
+                }`}
+              >
+                {hasStep2
+                  ? `${Number(form.lat).toFixed(5)}, ${Number(form.lon).toFixed(5)}`
+                  : t('map.noPinSelected')}
               </span>
             </div>
             <FarmMapPicker lat={form.lat} lon={form.lon} onChange={handleMapSelect} />

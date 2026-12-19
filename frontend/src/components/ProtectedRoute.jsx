@@ -8,6 +8,13 @@ export default function ProtectedRoute({ children }) {
   const location = useLocation();
 
   if (!authConfigured) {
+    if (import.meta.env.PROD) {
+      return (
+        <div role="alert" className="mx-auto max-w-4xl px-4 py-16 text-center text-sm font-medium text-red-800">
+          {t('errors.apiNotConfigured')}
+        </div>
+      );
+    }
     return children;
   }
 

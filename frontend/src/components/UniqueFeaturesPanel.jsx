@@ -10,22 +10,24 @@ import {
   YAxis,
 } from 'recharts';
 import { Clock, Mountain, Pause, Play, Volume2 } from 'lucide-react';
+import replayDemo from '../../../docs/replay_demo.json';
 import { useLanguage } from '../context/LanguageContext';
 import { useFarms } from '../hooks/useFarms';
 import { getRiskStyle } from './RiskBadge';
+
+function getSlotHour(item) {
+  if (item?.time) return item.time;
+  const match = String(item?.timestamp || '').match(/T(\d{2}:\d{2})/);
+  return match ? match[1] : '';
+}
 
 export default function UniqueFeaturesPanel({ farm, riskData }) {
   const { t } = useLanguage();
   const { dataSource } = useFarms();
   const preview = riskData?.previewMeta || {};
   const hourly = riskData?.hourly || [];
-  const rawValleyScore = riskData?.valleyScore ?? preview.valleyScore;
-  const valleyScore =
-    typeof rawValleyScore === 'number'
-      ? rawValleyScore
-      : dataSource === 'demo'
-        ? 55
-        : null;
+  const valleyPenalty =
+    typeof riskData?.valleyPenalty === 'number' ? riskData.valleyPenalty : null;
 
   const [replayIndex, setReplayIndex] = useState(0);
   const [isPlayingReplay, setIsPlayingReplay] = useState(false);
@@ -43,18 +45,24 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
     if (past.length === 0 && dataSource !== 'demo') {
       return [];
     }
-    const pastByHour = new Map(past.map((p) => [p.time, Number(p.temp)]));
+    const pastByHour = new Map(past.map((p) => [getSlotHour(p), Number(p.temp ?? p.temperature)]));
 
     return hourly
-      .filter((h) => pastByHour.has(h.time) || h.time >= '22:00' || h.time <= '06:00')
-      .map((h) => ({
-        time: h.time,
-        tonight: Number(h.temp ?? h.temperature ?? 0),
-        lastNight: pastByHour.has(h.time)
-          ? pastByHour.get(h.time)
-          : Number((Number(h.temp ?? 6) + 1.4).toFixed(1)),
-        risk: h.risk || 'LOW',
-      }));
+      .filter((h) => {
+        const hour = getSlotHour(h);
+        return pastByHour.has(hour) || (hour && (hour >= '22:00' || hour <= '06:00'));
+      })
+      .map((h) => {
+        const hour = getSlotHour(h);
+        return {
+          time: hour,
+          tonight: Number(h.temp ?? h.temperature ?? 0),
+          lastNight: pastByHour.has(hour)
+            ? pastByHour.get(hour)
+            : Number((Number(h.temp ?? h.temperature ?? 6) + 1.4).toFixed(1)),
+          risk: h.risk || 'LOW',
+        };
+      });
   }, [hourly, preview.pastNightHourly, riskData?.pastNightHourly, dataSource]);
 
   useEffect(() => {
@@ -85,11 +93,11 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
     {
       label: t('unique.coldAirDrainage'),
       value:
-        valleyScore === null
+        valleyPenalty === null
           ? '--'
-          : valleyScore >= 65
+          : valleyPenalty >= 1.5
             ? t('unique.highPooling')
-            : valleyScore >= 40
+            : valleyPenalty >= 0.5
               ? t('unique.moderateSlope')
               : t('unique.elevatedRidge'),
     },
@@ -164,13 +172,12 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
               </span>
             </div>
 
-            {valleyScore !== null ? (
+            {valleyPenalty !== null ? (
               <>
                 <div className="mt-4 flex items-end justify-between gap-4">
                   <div>
                     <p className="text-4xl font-extrabold leading-none text-[#B8D98A]">
-                      {valleyScore}
-                      <span className="text-[15px] font-semibold text-sage-200/80"> / 100</span>
+                      {valleyPenalty > 0 ? `-${valleyPenalty.toFixed(1)}°C` : `${valleyPenalty.toFixed(1)}°C`}
                     </p>
                     <p className="mt-1.5 text-[13px] font-medium text-sage-100">
                       {preview.valleyLabel || t('unique.valleyIndexDefault')}
@@ -181,9 +188,9 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
                       <div
                         className="h-full rounded-full transition-all"
                         style={{
-                          width: `${Math.min(100, Math.max(0, valleyScore))}%`,
+                          width: `${Math.min(100, Math.max(0, (valleyPenalty / 2) * 100))}%`,
                           backgroundColor:
-                            valleyScore >= 70 ? '#EA580C' : valleyScore >= 40 ? '#D97706' : '#84B049',
+                            valleyPenalty >= 1.5 ? '#EA580C' : valleyPenalty >= 0.5 ? '#D97706' : '#84B049',
                         }}
                       />
                     </div>
@@ -235,16 +242,21 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
             <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {hourly.map((slot, idx) => {
                 const style = getRiskStyle(slot.risk);
-                const prevTemp = idx > 0 ? Number(hourly[idx - 1].temp) : Number(slot.temp);
-                const stepDelta = Number((Number(slot.temp) - prevTemp).toFixed(1));
+                const slotHour = getSlotHour(slot) || '--:--';
+                const slotTemp = Number(slot.temp ?? slot.temperature ?? 0);
+                const prevTemp =
+                  idx > 0
+                    ? Number(hourly[idx - 1].temp ?? hourly[idx - 1].temperature ?? slotTemp)
+                    : slotTemp;
+                const stepDelta = Number((slotTemp - prevTemp).toFixed(1));
                 return (
                   <div
-                    key={slot.time}
+                    key={`${slotHour}-${idx}`}
                     className={`rounded-xl border p-2.5 text-center transition-transform hover:-translate-y-0.5 ${style.bg} ${style.border}`}
                   >
-                    <p className="text-[11px] font-semibold text-agri-900">{slot.time}</p>
+                    <p className="text-[11px] font-semibold text-agri-900">{slotHour}</p>
                     <p className={`mt-0.5 text-[15px] font-bold ${style.text}`}>
-                      {slot.temp}°C
+                      {slotTemp}°C
                     </p>
                     <p className="text-[10px] text-agri-800/70">
                       {idx === 0 ? t('unique.start') : `${stepDelta > 0 ? '+' : ''}${stepDelta}°`}
@@ -417,6 +429,57 @@ export default function UniqueFeaturesPanel({ farm, riskData }) {
           )}
         </article>
       </div>
+
+      {/* Read-only Recorded Weather Replay Demo (docs/replay_demo.json) */}
+      <article className="rounded-2xl border border-cream-300/80 bg-white p-6 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-bold text-agri-900">
+              {t('unique.replayDemoTitle')} ({replayDemo.date})
+            </h3>
+            <p className="mt-0.5 text-[13px] text-agri-800/75">
+              {replayDemo.reasons?.[0]}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-[11.5px] font-semibold text-amber-900">
+              {t('unique.recordedWeatherLabel')}
+            </span>
+            <RiskBadge level={replayDemo.risk || 'LOW'} />
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-cream-300 bg-cream-50 p-3">
+            <p className="text-[11.5px] font-medium text-agri-800/75">{t('dashboard.statMinTemp')}</p>
+            <p className="mt-0.5 text-xl font-extrabold text-[#4A6B1F]">{replayDemo.minTemp}°C</p>
+          </div>
+          <div className="rounded-xl border border-cream-300 bg-cream-50 p-3">
+            <p className="text-[11.5px] font-medium text-agri-800/75">{t('dashboard.riskWindow')}</p>
+            <p className="mt-0.5 text-[13px] font-bold text-agri-900">
+              {replayDemo.from?.slice(11)} – {replayDemo.to?.slice(11)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-cream-300 bg-cream-50 p-3">
+            <p className="text-[11.5px] font-medium text-agri-800/75">{t('crops.grape.short')}</p>
+            <p className="mt-0.5 text-[13px] font-bold text-agri-900">Niphad ({replayDemo.farmId})</p>
+          </div>
+        </div>
+
+        {Array.isArray(replayDemo.hourly) && replayDemo.hourly.length > 0 && (
+          <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+            {replayDemo.hourly.slice(0, 16).map((slot) => (
+              <div
+                key={slot.time}
+                className="rounded-lg border border-cream-300 bg-cream-50 p-2 text-center"
+              >
+                <p className="text-[10.5px] font-semibold text-agri-800/80">{slot.time.slice(11)}</p>
+                <p className="text-[13px] font-bold text-agri-900">{slot.temp}°C</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </article>
     </section>
   );
 }

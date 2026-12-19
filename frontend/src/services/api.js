@@ -10,6 +10,17 @@ import { isCognitoConfigured } from './awsConfig';
 
 const RAW_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim();
 export const API_BASE_URL = RAW_BASE_URL.replace(/\/+$/, '');
+export const IS_DEMO_MODE = !API_BASE_URL && !import.meta.env.PROD;
+
+function assertDemoOrThrow() {
+  if (import.meta.env.PROD) {
+    throw new ApiError('Backend API is not configured in production.', {
+      status: 0,
+      code: 'API_NOT_CONFIGURED',
+      translationKey: 'errors.apiNotConfigured',
+    });
+  }
+}
 
 const DEMO_STORAGE_KEY = 'frost_guard_demo_farms_v1';
 
@@ -53,6 +64,14 @@ function saveDemoFarms(farms) {
     sessionStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(farms));
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function clearDemoStorage() {
+  try {
+    sessionStorage.removeItem(DEMO_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors
   }
 }
 
@@ -136,6 +155,14 @@ async function requestJson(path, options = {}) {
         });
       }
 
+      if (response.status === 429) {
+        throw new ApiError('Please wait a few minutes before testing again.', {
+          status: 429,
+          code: 'RATE_LIMITED',
+          translationKey: 'errors.rateLimited',
+        });
+      }
+
       if (response.status >= 500) {
         throw new ApiError(detail || 'Server error, try again.', {
           status: response.status,
@@ -173,20 +200,21 @@ async function requestJson(path, options = {}) {
  * Contract Response: { farmId, emailVerification? }
  */
 export async function registerFarm(payload) {
-  const trimmedEmail = payload.email ? String(payload.email).trim() : '';
+  const trimmedEmail = String(payload.email || '').trim();
   const requestBody = {
     name: payload.name.trim(),
     phone: payload.phone.trim(),
-    lat: Number(payload.lat),
-    lon: Number(payload.lon),
+    lat: Number(Number(payload.lat).toFixed(5)),
+    lon: Number(Number(payload.lon).toFixed(5)),
     crop: payload.crop,
     stage: payload.stage,
     irrigation: payload.irrigation,
     language: payload.language,
-    ...(trimmedEmail ? { email: trimmedEmail } : {}),
+    email: trimmedEmail,
   };
 
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     const demoId = `farm${Math.floor(100 + Math.random() * 900)}`;
     const demoFarm = {
       ...requestBody,
@@ -223,6 +251,7 @@ export async function registerFarm(payload) {
  */
 export async function getFarms() {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     return { farms: loadDemoFarms(), source: 'demo' };
   }
 
@@ -241,6 +270,7 @@ export async function getFarms() {
  */
 export async function getFarmRisk(farmId, farmDetails = null) {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     const preset = DEMO_RISK_BY_FARM[farmId];
     if (preset) {
       return { riskData: preset, source: 'demo' };
@@ -266,6 +296,7 @@ export async function getFarmRisk(farmId, farmDetails = null) {
  */
 export async function simulateFarmFrost(farmId, farmDetails = null) {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     const farms = loadDemoFarms();
     const matchedFarm = farmDetails || farms.find((f) => f.farmId === farmId) || { farmId };
     return {
@@ -289,6 +320,7 @@ export async function simulateFarmFrost(farmId, farmDetails = null) {
  */
 export async function getFarmAlerts(farmId) {
   if (!API_BASE_URL) {
+    assertDemoOrThrow();
     return {
       alerts: DEMO_ALERTS_PREVIEW.map((item) => ({ ...item, farmId })),
       source: 'demo',

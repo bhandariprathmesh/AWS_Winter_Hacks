@@ -96,6 +96,8 @@ def assess(farm, simulate=False, hourly=None, elevations=None):
             "risk": level, "minTemp": low, "from": start, "to": end, "reasons": reasons,
             "advice": _advice(crop, level, farm.get("stage"), farm.get("irrigation")),
             "simulated": simulate,
+            "valleyPenalty": penalty,
+            "bands": {"moderate": moderate, "high": high, "critical": critical},
             "hourly": [{k: r[k] for k in ("time", "temp", "humidity", "dewPoint", "wind")}
                        for r in hourly]}
 

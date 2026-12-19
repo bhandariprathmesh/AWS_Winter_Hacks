@@ -53,7 +53,7 @@
     "grape": {
       "name": "Grapes (द्राक्ष · अंगूर)",
       "short": "Grapes",
-      "threshold": "Alert below 4.5°C",
+      "threshold": "Moderate ≤ 12°C · Critical ≤ 4°C",
       "stageFocus": "Bud break, flowering & berry set",
       "protection": "Brief pre-dawn drip irrigation releases soil warmth beneath the vine canopy.",
       "selected": "Grapes selected",
@@ -69,7 +69,7 @@
     "onion": {
       "name": "Onion (कांदा · प्याज़)",
       "short": "Onion",
-      "threshold": "Alert below 5.5°C",
+      "threshold": "Moderate ≤ 6°C · Critical ≤ 2°C",
       "stageFocus": "Nursery seedlings & bulb initiation",
       "protection": "Steady evening soil moisture reduces leaf-tip chill injury on calm nights.",
       "selected": "Onion selected",
@@ -84,7 +84,7 @@
     "tomato": {
       "name": "Tomato (टोमॅटो · टमाटर)",
       "short": "Tomato",
-      "threshold": "Alert below 6.0°C",
+      "threshold": "Moderate ≤ 10°C · Critical ≤ 2°C",
       "stageFocus": "Flowering & early fruit set",
       "protection": "Row covers along exposed northern edges shield blossoms from cold air drift.",
       "selected": "Tomato selected",
@@ -122,6 +122,7 @@
     "loadingCurve": "Loading forecast curve...",
     "hourlyUnavailable": "Hourly forecast unavailable.",
     "registerPrompt": "Register a plot for field alerts",
+    "emptyOutlook": "Sign in and register your farm to see tonight's frost outlook",
     "fullForecast": "Full Forecast →",
     "imgAlt": "Cold winter-morning agricultural field with frost-dusted green crop rows",
     "sparklineAlt": "Overnight minimum temperature sparkline from 18:00 to 08:00"
@@ -241,7 +242,8 @@
     "statCurrentTemp": "Current Temp",
     "statHumidity": "Humidity",
     "statDewPoint": "Dew Point",
-    "statValleyScore": "Valley Score",
+    "statValleyScore": "Valley Penalty",
+    "demoDataBadge": "Demo data",
     "recentAlerts": "Recent Alerts",
     "viewAll": "View all →",
     "practiceWarning": "Practice Warning",
@@ -273,9 +275,9 @@
     "dewPointNote": "Frost forms near 0°C",
     "windSpeed": "Wind Speed",
     "thresholdNotes": {
-      "grape": "Flowering clusters risk cold damage below 4.5°C.",
-      "onion": "Leaves and bulb growth slow below 5.5°C.",
-      "tomato": "Blossoms and young fruit chill below 6.0°C."
+      "grape": "Estimated bands: Moderate ≤ 12°C, High ≤ 8°C, Critical ≤ 4°C.",
+      "onion": "Estimated bands: Moderate ≤ 6°C, High ≤ 4°C, Critical ≤ 2°C.",
+      "tomato": "Estimated bands: Moderate ≤ 10°C, High ≤ 4°C, Critical ≤ 2°C."
     },
     "howTitle": "How Tonight's Conditions Cause Frost",
     "dewPointTerm": "Dew point:",
@@ -335,9 +337,9 @@
   "unique": {
     "heading": "Terrain Cooling, Replay & Voice Advisory",
     "subheading": "Inspect how cold air pools in low rows, compare against last night, and listen in your language.",
-    "valleyScore": "Valley Score",
+    "valleyScore": "Valley Penalty",
     "terrainCooling": "Terrain Cooling",
-    "valleyIndexDefault": "Cold-Air Pooling Index",
+    "valleyIndexDefault": "Calm-Night Terrain Cooling",
     "higherColder": "Higher = colder pocket",
     "valleyNoteDefault": "Shows how quickly heavy cold air settles into low-lying field rows overnight.",
     "coldAirDrainage": "Cold-Air Drainage",
@@ -376,7 +378,9 @@
     "voiceError": "Voice pack not installed on this device; text summary is ready above.",
     "voiceUnable": "Unable to play voice message.",
     "voiceStopped": "Voice playback stopped.",
-    "notAvailableLive": "Not available from live data"
+    "notAvailableLive": "Not available from live data",
+    "replayDemoTitle": "Past-Night Replay Demo",
+    "recordedWeatherLabel": "Recorded weather, not a past forecast"
   },
   "register": {
     "eyebrow": "Farm Setup",
@@ -395,10 +399,13 @@
     "mobileNumber": "Mobile Number",
     "mobilePlaceholder": "10-digit mobile number",
     "phoneHint": "Kept private and used only for frost warnings.",
-    "alertEmail": "Alert Email (Optional)",
+    "alertEmail": "Alert Email",
     "alertEmailPlaceholder": "farmer@example.com",
-    "alertEmailHint": "Prefilled from your account email for optional alert delivery.",
-    "errEmail": "Enter a valid email address or leave this field empty.",
+    "alertEmailHint": "Frost alerts and audio links will be sent to this email. You will get a one-time confirmation email from AWS, please click it.",
+    "errEmailRequired": "Alert email is required.",
+    "errEmail": "Enter a valid email address.",
+    "locationAutoHint": "Choose 'Use My Location' or tap the map in the Farm Location section to fill latitude and longitude automatically.",
+    "errLocationRequired": "Please choose your farm location on the map or use My Location.",
     "lat": "Latitude",
     "lon": "Longitude",
     "cropType": "Crop Type",
@@ -423,7 +430,10 @@
     "geoUnsupported": "Location detection is not supported in this browser.",
     "geoDetecting": "Detecting your current location...",
     "geoUpdated": "Pin updated to ({{lat}}, {{lon}}).",
-    "geoDenied": "Location unavailable or denied. Tap the map to place your pin.",
+    "geoDenied": "Location permission was blocked. Please allow location access or tap the map instead.",
+    "geoUnavailable": "Your location could not be found right now. Please tap the map to choose your farm.",
+    "geoTimeout": "Location request timed out. Please try again or tap the map instead.",
+    "noPinSelected": "No pin selected",
     "pinReset": "Pin reset to {{name}}.",
     "centeredOn": "Centered on {{name}}.",
     "popupTitle": "Selected Farm Location"
@@ -446,13 +456,16 @@
     "fallbackTip": "Keep drip irrigation ready before midnight on clear, calm winter nights.",
     "audioLabel": "Voice Alert Audio",
     "audioExpiryNote": "Audio link may expire after 1 hour. Refresh alerts if playback fails.",
+    "audioExpired": "This audio link has expired. Click Refresh Alerts to load a fresh link.",
     "audioUnavailable": "No voice audio attached for this alert."
   },
   "errors": {
     "sessionExpired": "Session expired, please log in again.",
     "forbidden": "You do not have permission to view this farm data.",
+    "rateLimited": "Please wait a few minutes before testing again.",
     "serverError": "Server error, try again.",
-    "networkError": "Unable to reach the server. Check your connection and try again."
+    "networkError": "Unable to reach the server. Check your connection and try again.",
+    "apiNotConfigured": "Live backend API is not configured. Please check deployment settings."
   },
   "auth": {
     "eyebrow": "Farmer Account",
@@ -462,6 +475,10 @@
     "signUpSubtitle": "Register with your email to protect your winter crops.",
     "confirmTitle": "Confirm your email",
     "confirmSubtitle": "Enter the 6-digit verification code sent to {{email}}.",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your account email and we will send you a password reset code.",
+    "resetTitle": "Set a new password",
+    "resetSubtitle": "Enter the reset code sent to {{email}} along with your new password.",
     "tabs": {
       "signIn": "Sign In",
       "signUp": "Create Account",
@@ -486,6 +503,19 @@
     "resendingCode": "Sending...",
     "codeSent": "Verification code sent to {{email}}. Please check your inbox.",
     "accountConfirmed": "Email verified! You can sign in now.",
+    "forgotPasswordLink": "Forgot password?",
+    "newPasswordLabel": "New Password",
+    "newPasswordPlaceholder": "Enter a new password",
+    "confirmPasswordLabel": "Confirm New Password",
+    "confirmPasswordPlaceholder": "Re-enter your new password",
+    "sendResetCodeButton": "Send Reset Code",
+    "sendingResetCode": "Sending Reset Code...",
+    "resetPasswordButton": "Reset Password",
+    "resettingPassword": "Resetting Password...",
+    "resetCodeSent": "Password reset code sent to {{destination}}. Please check your inbox.",
+    "resetSuccess": "Password updated! You can sign in with your new password.",
+    "alreadyHaveResetCode": "Already have a reset code?",
+    "signedOutSuccess": "You have been signed out and local session data has been cleared.",
     "backToSignIn": "Back to Sign In",
     "alreadyHaveCode": "Already have a verification code?",
     "demoButton": "Continue in Demo Mode",
@@ -495,6 +525,8 @@
       "emailRequired": "Enter a valid email address.",
       "passwordRequired": "Enter your password.",
       "passwordRules": "Password must be at least 8 characters and include a lowercase letter and a number.",
+      "confirmPasswordRequired": "Confirm your new password.",
+      "passwordsDoNotMatch": "Passwords do not match.",
       "codeRequired": "Enter the verification code sent to your email."
     },
     "errors": {
@@ -505,6 +537,7 @@
       "codeExpired": "That verification code has expired. Request a new code below.",
       "weakPassword": "Password is too weak. Use at least 8 characters with a lowercase letter and a number.",
       "accountExists": "An account with this email already exists. Try signing in instead.",
+      "cannotResetPassword": "Password cannot be reset until your email is verified. Confirm your account first.",
       "tooManyRequests": "Too many attempts. Please wait a moment and try again.",
       "networkError": "Network error while contacting authentication service. Please try again.",
       "notConfigured": "Authentication is not configured in this environment.",

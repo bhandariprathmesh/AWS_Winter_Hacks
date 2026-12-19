@@ -31,7 +31,7 @@ export default function PromoBanner() {
           <div className="relative px-6 py-8 sm:px-10 sm:py-10 lg:col-span-7 lg:pr-44">
             <div className="relative z-10 max-w-lg space-y-4">
               <div className="inline-flex items-center gap-2 text-sm font-bold text-[#4a6b1f]">
-                <Sprout className="h-4.5 w-4.5" aria-hidden="true" />
+                <Sprout className="h-[18px] w-[18px]" aria-hidden="true" />
                 <span>{t('promo.eyebrow')}</span>
               </div>
 
