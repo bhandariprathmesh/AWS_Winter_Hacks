@@ -28,12 +28,13 @@ AWS clients in `sender.py` and `voice.py` use the configured Lambda/AWS CLI regi
 
 - `sns:Publish` and `sns:Subscribe` on `ALERT_TOPIC_ARN` (or `sns:Publish` on `Resource: "*"` when `"sms"` direct-to-phone publishing is enabled)
 - `ses:SendEmail` and `ses:SendRawEmail` on the verified SES identity (`SENDER_EMAIL`)
+- `ses:CreateEmailIdentity` on `arn:aws:ses:<region>:<account>:identity/*`
 - `polly:SynthesizeSpeech` on `*`
 - `s3:PutObject` and `s3:GetObject` on `arn:aws:s3:::<AUDIO_BUCKET>/audio/*` (`s3:GetObject` serves both presigned links and SES MP3 downloads)
 
 ## 4. Backend Integration Notes
 
-- `"email"`/`"ses"` require `farm["email"]` and `"sms"` requires `farm["phone"]` (except for skipped `LOW` alerts). In `"email"` mode, call `alerts.sender.subscribe_email(email)` when registering/updating a farm so its SNS filter policy matches `MessageAttributes["email"]`.
+- `"email"`/`"ses"` require `farm["email"]` and `"sms"` requires `farm["phone"]` (except for skipped `LOW` alerts). In `"email"` mode, call `alerts.sender.subscribe_email(email)` when registering/updating a farm so its SNS filter policy matches `MessageAttributes["email"]`; in `"ses"` mode, call `alerts.sender.ensure_ses_identity(email)` to trigger SES email verification.
 - `notify()` raises `alerts.sender.AlertSendError` only if all selected send channels fail; do not record that alert as sent.
 - Store `alerts.voice.audio_key(result)` in the `Alerts` table only when `out["audioUrl"]` is non-empty, and call `alerts.voice.get_audio_url(key)` on each listing to refresh the presigned URL.
 - Bundle the `alerts/` directory in the Lambda deployment package.
@@ -44,7 +45,7 @@ AWS clients in `sender.py` and `voice.py` use the configured Lambda/AWS CLI regi
 - SNS SMS sandbox sends only to verified phone numbers (maximum 10) and has a $1 default monthly spend limit.
 - Hindi and Marathi SMS messages use UCS-2 encoding at 70 characters per segment (with 67 characters per concatenated segment).
 - Subscribers must confirm their SNS email subscription before alerts are delivered in `"email"` mode (routed per email via SNS `FilterPolicy`).
-- SES sandbox sends only to verified addresses, and in `"ses"` mode the farmer does not need an SNS subscription.
+- SES sandbox sends only to verified addresses, and in `"ses"` mode the farmer does not need an SNS subscription, though the farmer must click the AWS verification link once while the account is in the SES sandbox.
 - Presigned audio links expire in 1 hour (`3600` seconds).
 - Duplicate suppression/deduplication is not handled in `alerts/`.
 - Nothing is tested against real AWS yet (unit tests use fake clients without `boto3` or credentials).

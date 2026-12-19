@@ -165,3 +165,19 @@ def send_ses(
         )
     except Exception as exc:
         raise AlertSendError(type(exc).__name__) from None
+
+
+def ensure_ses_identity(email: str, ses=None) -> str:
+    """Request SES email identity verification for a farmer email address."""
+    normalized = normalize_email(email)
+    client = _get_ses_client() if ses is None else ses
+    try:
+        client.create_email_identity(EmailIdentity=normalized)
+    except Exception as exc:
+        response = getattr(exc, "response", None)
+        error = response.get("Error") if isinstance(response, dict) else None
+        code = error.get("Code") if isinstance(error, dict) else None
+        if code == "AlreadyExistsException":
+            return "exists"
+        raise AlertSendError(type(exc).__name__) from None
+    return "created"
