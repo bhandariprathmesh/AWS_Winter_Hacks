@@ -41,7 +41,7 @@ def fresh_audio_url(item):
 def send_alert(farm, result):
     payload = notify(farm, result)
     audio_url = payload.get("audioUrl") or ""
-    key = audio_key(result) if audio_url else ""
+    key = audio_key(result, farm) if audio_url else ""
 
     now_ts = int(time.time())
     now_iso = datetime.now(IST).isoformat(timespec="seconds")

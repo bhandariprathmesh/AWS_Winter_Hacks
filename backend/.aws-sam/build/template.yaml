@@ -16,6 +16,9 @@ Globals:
     Runtime: python3.12
     Timeout: 30
     MemorySize: 256
+    LoggingConfig:
+      LogFormat: JSON
+      ApplicationLogLevel: INFO
     Environment:
       Variables:
         FARMS_TABLE:
@@ -139,6 +142,7 @@ Resources:
       FunctionName: frost-guard-farms
       CodeUri: FarmsFunction
       Handler: farms.lambda_handler
+      Timeout: 30
       Policies:
       - DynamoDBCrudPolicy:
           TableName:
@@ -148,6 +152,10 @@ Resources:
           Action: sns:Subscribe
           Resource:
             Ref: AlertTopic
+        - Effect: Allow
+          Action: ses:CreateEmailIdentity
+          Resource:
+            Fn::Sub: arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/*
       Events:
         CreateFarm:
           Type: HttpApi
@@ -194,6 +202,7 @@ Resources:
       FunctionName: frost-guard-alerts
       CodeUri: AlertsFunction
       Handler: alerts_api.lambda_handler
+      Timeout: 60
       Policies:
       - DynamoDBCrudPolicy:
           TableName:
@@ -206,7 +215,10 @@ Resources:
             Ref: WeatherCacheTable
       - Statement:
         - Effect: Allow
-          Action: polly:SynthesizeSpeech
+          Action:
+          - polly:SynthesizeSpeech
+          - ses:SendEmail
+          - ses:SendRawEmail
           Resource: '*'
         - Effect: Allow
           Action: sns:Publish
@@ -218,11 +230,6 @@ Resources:
           - s3:GetObject
           Resource:
             Fn::Sub: ${AudioBucket.Arn}/audio/*
-        - Effect: Allow
-          Action:
-          - ses:SendEmail
-          - ses:SendRawEmail
-          Resource: '*'
       Events:
         GetAlerts:
           Type: HttpApi
@@ -246,6 +253,7 @@ Resources:
       FunctionName: frost-guard-scheduler
       CodeUri: SchedulerFunction
       Handler: scheduler.lambda_handler
+      Timeout: 120
       Policies:
       - DynamoDBCrudPolicy:
           TableName:
@@ -258,7 +266,10 @@ Resources:
             Ref: WeatherCacheTable
       - Statement:
         - Effect: Allow
-          Action: polly:SynthesizeSpeech
+          Action:
+          - polly:SynthesizeSpeech
+          - ses:SendEmail
+          - ses:SendRawEmail
           Resource: '*'
         - Effect: Allow
           Action: sns:Publish
@@ -270,11 +281,6 @@ Resources:
           - s3:GetObject
           Resource:
             Fn::Sub: ${AudioBucket.Arn}/audio/*
-        - Effect: Allow
-          Action:
-          - ses:SendEmail
-          - ses:SendRawEmail
-          Resource: '*'
       Events:
         EveningCheck:
           Type: Schedule
