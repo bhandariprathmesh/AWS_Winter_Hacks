@@ -1,0 +1,9 @@
+{
+  "appId": "com.frostguard.app",
+  "appName": "Frost Guard",
+  "webDir": "dist",
+  "server": {
+    "url": "https://aws-winter-hacks-6a5tjv.amplify.app",
+    "cleartext": false
+  }
+}

@@ -10,6 +10,9 @@
   },
   "dependencies": {
     "@aws-amplify/ui-react": "^6.15.8",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "aws-amplify": "^6.22.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.94.0",
@@ -20,6 +23,7 @@
     "recharts": "^2.15.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
