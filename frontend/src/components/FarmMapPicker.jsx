@@ -69,31 +69,45 @@ export default function FarmMapPicker({ lat, lon, onChange }) {
     }
     setLocating(true);
     setGeoStatus({ type: 'info', key: 'map.geoDetecting' });
+
+    const onSuccess = (pos) => {
+      const nextLat = roundCoord(pos.coords.latitude);
+      const nextLon = roundCoord(pos.coords.longitude);
+      onChange(nextLat, nextLon);
+      setLocating(false);
+      setGeoStatus({
+        type: 'success',
+        key: 'map.geoUpdated',
+        vars: { lat: nextLat.toFixed(5), lon: nextLon.toFixed(5) },
+      });
+    };
+
+    const onError = (err) => {
+      setLocating(false);
+      if (err?.code === 1) {
+        setGeoStatus({ type: 'error', key: 'map.geoDenied' });
+      } else if (err?.code === 2) {
+        setGeoStatus({ type: 'error', key: 'map.geoUnavailable' });
+      } else if (err?.code === 3) {
+        setGeoStatus({ type: 'error', key: 'map.geoTimeout' });
+      } else {
+        setGeoStatus({ type: 'error', key: 'map.geoDenied' });
+      }
+    };
+
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const nextLat = roundCoord(pos.coords.latitude);
-        const nextLon = roundCoord(pos.coords.longitude);
-        onChange(nextLat, nextLon);
-        setLocating(false);
-        setGeoStatus({
-          type: 'success',
-          key: 'map.geoUpdated',
-          vars: { lat: nextLat.toFixed(5), lon: nextLon.toFixed(5) },
-        });
-      },
+      onSuccess,
       (err) => {
-        setLocating(false);
-        if (err?.code === 1) {
-          setGeoStatus({ type: 'error', key: 'map.geoDenied' });
-        } else if (err?.code === 2) {
-          setGeoStatus({ type: 'error', key: 'map.geoUnavailable' });
-        } else if (err?.code === 3) {
-          setGeoStatus({ type: 'error', key: 'map.geoTimeout' });
+        if (err?.code === 2 || err?.code === 3) {
+          navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+            enableHighAccuracy: true,
+            timeout: 30000,
+          });
         } else {
-          setGeoStatus({ type: 'error', key: 'map.geoDenied' });
+          onError(err);
         }
       },
-      { timeout: 10000, enableHighAccuracy: true }
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }
     );
   };
 
